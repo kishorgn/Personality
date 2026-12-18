@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calm Is Power Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: a still pond at dusk. The header pond gets calmer as your XP grows; below it, a stage map on the left and a reading pane on the right. */
+  --bg:#0e1a1f;
+  --surface:#15262c;
+  --surface-2:#1c3138;
+  --ink:#e7eff0;
+  --muted:#93aab0;
+  --line:#2a434b;
+  --accent:#e6b465;      /* lantern amber */
+  --calm:#72c6b9;        /* still-water teal */
+  --good:#7fcf8f;
+  --warn:#e6b465;
+  --bad:#e58a7f;
+  --display:"Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Header / pond */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+#pond{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-inner{position:relative;max-width:1180px;margin:0 auto;padding:28px 20px 22px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);font-weight:600}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,6vw,68px);line-height:1;margin:6px 0 8px;text-wrap:balance}
+h1 em{color:var(--accent)}
+.sub{color:var(--muted);max-width:58ch;margin:0}
+.stats{display:grid;gap:10px;min-width:260px;background:rgba(14,26,31,.72);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.lvl{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.lvl-name{font-family:var(--display);font-size:28px;line-height:1}
+.lvl-num{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--calm),var(--accent));border-radius:99px;transition:width .6s ease}
+.stat-row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat-row b{color:var(--ink);font-weight:600}
+
+/* Tabs */
+.tabs{max-width:1180px;margin:0 auto;padding:14px 20px 0;display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:transparent;border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:99px;cursor:pointer;font-size:14px;font-weight:500}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]:hover{color:var(--bg)}
+
+main{max-width:1180px;margin:0 auto;padding:18px 20px 60px}
+.view{display:none}
+.view.on{display:block}
+
+/* Techniques view */
+.tech-grid{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}
+.map{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.map .intro-btn{width:100%;text-align:left;background:transparent;border:0;color:var(--calm);padding:8px 10px;border-radius:8px;cursor:pointer;font-weight:600;font-size:14px}
+.map .intro-btn[aria-current="true"]{background:var(--surface-2)}
+.stage{padding:8px 4px 4px}
+.stage-h{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:0 8px 4px;display:flex;justify-content:space-between}
+.tbtn{width:100%;display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;text-align:left;background:transparent;border:0;color:var(--ink);padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+.tbtn:hover{background:var(--surface-2)}
+.tbtn[aria-current="true"]{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent)}
+.tnum{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;text-align:right}
+.pips{display:flex;gap:3px}
+.pip{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.pip.r{background:var(--calm)}
+.pip.q{background:var(--accent)}
+.pip.p{background:var(--good)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:10px 8px 4px;border-top:1px solid var(--line);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:5px}
+
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px clamp(18px,3vw,34px) 30px;min-width:0}
+.pane-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font-weight:500}
+.ev{font-weight:600}
+.ev.strong{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
+.ev.some{color:var(--calm);border-color:color-mix(in srgb,var(--calm) 45%,transparent)}
+.ev.weak{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,4.4vw,48px);line-height:1.05;margin:8px 0 6px;text-wrap:balance}
+.bignum{color:var(--accent);font-style:italic;margin-right:.2em}
+.lede{font-size:19px;color:var(--ink);max-width:62ch;margin:0 0 18px}
+.sec{max-width:68ch;margin:22px 0 0}
+.sec h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);margin:0 0 6px;font-weight:700}
+.sec p{margin:0}
+.sec ol{margin:0;padding-left:0;list-style:none;counter-reset:s;display:grid;gap:8px}
+.sec ol li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:6px}
+.sec ol li::before{content:counter(s);font-family:var(--display);font-size:22px;color:var(--accent);line-height:1.2}
+.example{background:var(--surface-2);border-left:3px solid var(--calm);padding:12px 14px;border-radius:0 10px 10px 0}
+.evidence{background:var(--surface-2);padding:12px 14px;border-radius:10px;border:1px solid var(--line)}
+.drill{display:flex;gap:10px;align-items:flex-start}
+.drill b{color:var(--accent)}
+
+.quiz{margin-top:26px;max-width:68ch;border:1px solid var(--line);border-radius:12px;padding:16px}
+.quiz h3{margin:0 0 4px}
+.quiz .q{font-weight:600;margin:0 0 10px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:15px}
+.opt:hover:not([disabled]){border-color:var(--calm)}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.opt[disabled]{cursor:default}
+.explain{margin-top:10px;font-size:15px;color:var(--muted)}
+.explain b{color:var(--ink)}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:600;font-size:14px}
+.btn:hover:not([disabled]){border-color:var(--calm)}
+.btn.primary{background:var(--accent);color:#1a1408;border-color:var(--accent)}
+.btn.primary:hover:not([disabled]){filter:brightness(1.07)}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn .xp{font-weight:500;opacity:.8;margin-left:4px}
+.spacer{flex:1}
+
+/* Fact or hype */
+.fh-head{max-width:68ch}
+.fh-list{display:grid;gap:12px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.claim{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.claim.done-right{border-color:color-mix(in srgb,var(--good) 55%,var(--line))}
+.claim.done-wrong{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.claim p.c{font-family:var(--display);font-size:22px;line-height:1.25;margin:0}
+.claim .row{display:flex;gap:8px}
+.claim .row .btn{flex:1}
+.verdict{font-size:14px;color:var(--muted)}
+.verdict b{color:var(--ink)}
+
+/* Path */
+.weeks{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));margin-top:16px}
+.week{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.week h3{font-family:var(--display);font-weight:400;font-size:26px;margin:0}
+.week .wk{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);font-weight:700}
+.week p{color:var(--muted);font-size:14px;margin:6px 0 10px}
+.week ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.week li button{width:100%;display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 10px;cursor:pointer;text-align:left;font-size:14px}
+.week li button:hover{border-color:var(--calm)}
+.tick{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);flex:none;display:grid;place-items:center;font-size:10px}
+.tick.on{background:var(--good);border-color:var(--good);color:#0e1a1f}
+
+/* Badges & log */
+.badges{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin-top:16px}
+.badge{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:6px;opacity:.5}
+.badge.on{opacity:1;border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.badge .ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:22px;background:var(--surface-2);color:var(--muted)}
+.badge.on .ic{background:var(--accent);color:#1a1408}
+.badge b{font-size:15px}
+.badge span{font-size:13px;color:var(--muted)}
+.log{margin-top:26px;max-width:68ch}
+.log h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);margin:0 0 8px}
+.log table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.log td,.log th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.log th{color:var(--muted);font-weight:500}
+.muted{color:var(--muted)}
+.reset{margin-top:18px}
+
+.section-h{font-family:var(--display);font-weight:400;font-size:clamp(32px,4vw,44px);margin:4px 0 6px}
+
+/* Toast */
+.toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:20}
+.toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-weight:600;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:pop .25s ease}
+.toast.lv{background:var(--accent);color:#1a1408}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+
+@media (max-width:860px){
+  .tech-grid{grid-template-columns:1fr}
+  .map{position:static;max-height:none}
+  .hero-inner{grid-template-columns:1fr}
+  .stats{min-width:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .bar>i{transition:none}
+  .toast{animation:none}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <canvas id="pond" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <div>
+      <div class="kicker">21 techniques · read, test, practise</div>
+      <h1>Calm is <em>Power</em></h1>
+      <p class="sub">These 21 techniques, written out in full with an honest note on the evidence for each. Reading earns a little XP. Practising earns the most. The pond above gets stiller as you level up.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="lvl"><span class="lvl-name" id="lvlName">Ripple</span><span class="lvl-num" id="lvlNum">Level 1</span></div>
+      <div class="bar"><i id="xpBar"></i></div>
+      <div class="stat-row"><span><b id="xpNow">0</b> XP</span><span id="xpNext">120 to Stream</span></div>
+      <div class="stat-row"><span>Read <b id="sRead">0</b>/21</span><span>Quiz <b id="sQuiz">0</b>/21</span><span>Streak <b id="sStreak">0</b>d</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab" role="tab" id="tab-techniques" data-view="techniques" aria-selected="true">Techniques</button>
+  <button class="tab" role="tab" id="tab-fact-or-hype" data-view="fact-or-hype" aria-selected="false">Fact or hype</button>
+  <button class="tab" role="tab" id="tab-path" data-view="path" aria-selected="false">30-day path</button>
+  <button class="tab" role="tab" id="tab-badges" data-view="badges" aria-selected="false">Badges &amp; log</button>
+</nav>
+
+<main>
+  <section class="view on" id="view-techniques">
+    <div class="tech-grid">
+      <aside class="map" id="map" aria-label="Technique map"></aside>
+      <article class="pane" id="pane"></article>
+    </div>
+  </section>
+
+  <section class="view" id="view-fact-or-hype">
+    <div class="fh-head">
+      <div class="kicker">Mini-game · +10 XP each</div>
+      <h2 class="section-h">Fact or hype?</h2>
+      <p class="muted">The audiobook mixes solid research with confident claims that don't hold up. Each card below is a claim it makes, or one close to it. Decide which is which.</p>
+    </div>
+    <div class="fh-list" id="fhList"></div>
+  </section>
+
+  <section class="view" id="view-path">
+    <div class="fh-head">
+      <div class="kicker">From the final chapters</div>
+      <h2 class="section-h">The 30-day path</h2>
+      <p class="muted">The audiobook's four-week plan, mapped to the techniques. A tick appears once you've logged a practice of that technique. Tap one to open it.</p>
+    </div>
+    <div class="weeks" id="weeks"></div>
+  </section>
+
+  <section class="view" id="view-badges">
+    <div class="fh-head">
+      <div class="kicker">Progress</div>
+      <h2 class="section-h">Badges</h2>
+    </div>
+    <div class="badges" id="badges"></div>
+    <div class="log">
+      <h3>Practice log</h3>
+      <div id="logTable"></div>
+      <button class="btn reset" id="resetBtn" type="button">Reset all progress</button>
+      <span class="muted" id="resetNote"></span>
+    </div>
+  </section>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+const STAGES = ["Foundations","Reframe","Body","Prepare","Protect","People","Pressure","Rewire","Train","Become","Lead"];
+
+const T = [
+{id:1,stage:0,name:"Instant reset",line:"A 10-second emergency brake for when you feel yourself slipping.",
+what:"The moment tension, anger or anxiety starts building, you interrupt it before it takes over. The point is to put a gap between what happened and what you do next, so you choose a response instead of being driven by a reaction.",
+steps:["Take one slow breath in through your nose for a count of four.","Deliberately loosen your jaw, drop your shoulders and open your hands.","Ask yourself: what would the calmest version of me do right now?"],
+example:"A colleague replies-all with a sarcastic comment about your code. Before typing anything, you breathe, unclench and ask the question. You decide to reply privately tomorrow.",
+ev:"some",evNote:"Relaxing your muscles and slowing your breath are reasonable ways to bring arousal down, and catching an emotion early is easier than stopping it late. One breath is a weak dose. Two or three slow breaths with a long exhale work better.",
+drill:"Use it three times today on small irritations: a slow app, a queue, an annoying notification.",
+quiz:{q:"Why does the audiobook say to practise the instant reset on small annoyances?",o:["Small annoyances are the most harmful","So it becomes automatic before you need it when the stakes are high","It only works on mild emotions","So you can avoid big situations entirely"],a:1,x:"Practising in low-stakes moments builds the habit, so it fires on its own when the stakes are high."}},
+{id:2,stage:0,name:"Power pause",line:"30 seconds of preparation before a conversation you know could get tense.",
+what:"The instant reset is reactive. The power pause is proactive. Before a hard meeting, call or confrontation, you set your own state on purpose instead of letting the other person set it for you.",
+steps:["Picture yourself handling the conversation calmly and thoughtfully.","Name your real goal: what do you actually want from this interaction?","Adopt calm physiology: sit or stand tall, breathe deeply, soften your face.","Choose who you'll be: the defensive person, or the composed and strategic one."],
+example:"Before a call with a client who's unhappy about a delay, you take 30 seconds. Your goal is to agree a new date, not to win the argument.",
+ev:"some",evNote:"Deciding your goal and your response in advance is close to 'implementation intentions', which have good evidence for helping people follow through on what they plan. The visualisation step helps, but it isn't magic.",
+drill:"Do a power pause before your next meeting or phone call today.",
+quiz:{q:"Which question matters most in the power pause?",o:["Who is to blame for this?","What do I actually want to achieve here?","How can I get out of this conversation?","How do I look right now?"],a:1,x:"Naming your real goal keeps you from drifting into scoring points or defending yourself."}},
+{id:3,stage:1,name:"Perspective shift",line:"Question your first interpretation before you react to it.",
+what:"Most loss of composure comes from what we think a situation says about us, not from the situation itself. You test your first reading and choose a more useful one, without denying what actually happened.",
+steps:["Ask: how could this be helping me in a way I can't see yet?","Ask: what would someone I deeply respect think about this?","Ask: will this matter in five years?"],
+example:"Your manager criticises your work in front of the team. First reading: humiliating, and my job is at risk. Reframe: it shows me a standard I need to meet, a mentor I respect would call it useful feedback delivered badly, and in five years I won't remember it.",
+ev:"strong",evNote:"This is cognitive reappraisal, one of the best-studied ways of regulating emotion. Research consistently links it to less distress than bottling emotions up. The 'how is this helping me' question can feel forced when something is genuinely unfair, so lean on the other two first.",
+drill:"Run the three questions on one thing that annoyed you this week.",
+quiz:{q:"Does the perspective shift mean pretending everything is fine?",o:["Yes, it's about positive thinking","No, it means choosing which true aspects to focus on","Yes, but only at work","No, it means ignoring the situation"],a:1,x:"The audiobook is explicit that this isn't denial. You pick the accurate, useful reading out of several possible ones."}},
+{id:4,stage:1,name:"Emotional labeling",line:"Name the feeling, rate it, then ask what it's telling you.",
+what:"Instead of being swept along by an emotion or pushing it away, you describe it neutrally. Saying 'I'm noticing anger' instead of 'I am angry' puts you in the observer's seat rather than inside the emotion.",
+steps:["Silently say 'I'm noticing ___': anger, anxiety, frustration.","Rate its intensity from 1 to 10. It's often lower than it felt.","Ask what it's signalling. Anger often means a boundary was crossed. Anxiety often means you need to prepare."],
+example:"Waiting for assessment results: 'I'm noticing anxiety, about a 6. It's telling me I care about this and want to be ready for what comes next.'",
+ev:"strong",evNote:"Affect labeling has solid research behind it. Brain-imaging studies at UCLA found that putting feelings into words reduced activity in the amygdala, the brain's alarm centre. Intensity ratings are used in many therapies. The 'what is it telling me' step makes sense but has been tested less.",
+drill:"Label and rate three emotions today, including one positive one.",
+quiz:{q:"Which phrasing does the technique recommend?",o:["I am angry","I'm noticing anger","I shouldn't be angry","Anger is bad"],a:1,x:"'I'm noticing' creates distance. You are the one observing the emotion, not the emotion itself."}},
+{id:5,stage:2,name:"Breathing control",line:"Use your breath as a direct lever on your nervous system.",
+what:"Stress makes your breathing shallow and fast, which tells your brain you're in danger. Slowing it down, especially with a long exhale, sends the opposite signal. The audiobook gives two patterns.",
+steps:["4-7-8: breathe in through your nose for 4, hold for 7, breathe out through your mouth for 8. Repeat four times.","Box breathing: in for 4, hold for 4, out for 4, hold empty for 4. Repeat.","Use them before stressful moments, not only during them."],
+example:"Five minutes before presenting to a room of managers, you do four rounds of 4-7-8 in the corridor.",
+ev:"some",evNote:"Slow breathing with a longer exhale has reasonable evidence for reducing stress. A 2023 Stanford study found that daily slow-exhale breathing improved mood. The 4-7-8 pattern itself has been tested less than the audiobook suggests, and 'validated by neuroscience' is oversold. If the 7-second hold makes you dizzy, shorten it.",
+drill:"Do one 2-minute breathing session today while you're not stressed.",
+quiz:{q:"Which part of the breath does the audiobook say matters most for calming down?",o:["A fast inhale","Holding as long as possible","An exhale longer than the inhale","Breathing through the mouth"],a:2,x:"A longer exhale is linked to the 'rest and digest' side of the nervous system."}},
+{id:6,stage:2,name:"Physical grounding",line:"Use your senses and body to pull your mind back to the present.",
+what:"When your mind races into worst-case scenarios, you anchor it in physical reality. The audiobook bundles three tools under this one name.",
+steps:["5-4-3-2-1: notice 5 things you can see, 4 you can touch, 3 you can hear, 2 you can smell and 1 you can taste.","Posture: stand tall, plant your feet, pull your shoulders back. The audiobook calls this 'power positioning'.","Progressive muscle relaxation: from your toes up to your face, tense each muscle group for 5 seconds, then let go."],
+example:"Lying awake before a big day, you work through progressive muscle relaxation from your feet upward.",
+ev:"some",evNote:"Therapists widely use 5-4-3-2-1 for anxiety, though it has few trials of its own. Progressive muscle relaxation has decent evidence. The claim that two minutes of power posing raises testosterone and lowers cortisol is wrong: it came from a 2010 study that failed to replicate in a larger 2015 study, and its lead author disowned it in 2016. Good posture may help you feel more confident, and that's as far as it goes.",
+drill:"Try 5-4-3-2-1 once today, wherever you are.",
+quiz:{q:"Which claim in this chapter did not hold up in later research?",o:["Muscle relaxation releases tension","Your senses can anchor your attention","Power posing changes your hormone levels","Anxiety makes the mind race"],a:2,x:"The hormone effect of power posing failed to replicate in a larger 2015 study."}},
+{id:7,stage:3,name:"Mental rehearsal",line:"Practise the hard moment in your head, obstacles included.",
+what:"You walk through a challenging situation in vivid detail and see yourself handle it well. The key upgrade is to rehearse the version where things go wrong, not just the smooth one.",
+steps:["List the situations that usually shake you: criticism, public speaking, aggressive people.","Pick one and rehearse it step by step: the room, the voices, your breathing, your words.","Add obstacles: the person gets more aggressive, the projector fails. Watch yourself adapt.","Start with mild versions and gradually rehearse harder ones."],
+example:"Before a session with a tough group, you picture someone challenging your explanation in front of everyone, and you rehearse answering calmly.",
+ev:"some",evNote:"Mental imagery has good evidence for improving performance in sport, music and surgery. But the audiobook's claim that your brain can't tell imagined experience from real experience is false. Imagery activates overlapping brain areas, which is why it helps, but it isn't the same as real practice.",
+drill:"Spend 3 minutes rehearsing one upcoming situation, with one obstacle.",
+quiz:{q:"What mistake does the audiobook say most people make with visualisation?",o:["Doing it too often","Only imagining perfect scenarios","Closing their eyes","Doing it at night"],a:1,x:"Effective rehearsal includes setbacks, so you're ready when they actually happen."}},
+{id:8,stage:3,name:"Worst-case planning",line:"Turn vague dread into a concrete plan.",
+what:"Instead of avoiding thoughts about what might go wrong, you face them directly and plan for them. Most anxiety comes from uncertainty and feeling helpless, and a plan removes both.",
+steps:["Ask: what's the worst thing that could realistically happen?","Ask: what would I do if it did?","Ask: honestly, how likely is it?","Bonus, the 10-10-10 rule: how will I feel about this in 10 minutes, 10 months and 10 years?"],
+example:"Worried that you'll freeze during a client presentation, you prepare backup notes, practise recovering from a stumble, and plan a light line for acknowledging nerves.",
+ev:"strong",evNote:"This is close to 'decatastrophizing' from cognitive behavioural therapy (CBT), which is well established. The 10-10-10 rule comes from Suzy Welch's book of the same name. It's a useful perspective tool rather than a researched technique.",
+drill:"Write down the three answers for one thing you're worried about.",
+quiz:{q:"Why does worst-case planning reduce anxiety, according to the audiobook?",o:["It makes the worst case impossible","It removes uncertainty and helplessness","It distracts you","It proves you're overthinking"],a:1,x:"With a plan, you're no longer facing a shapeless threat with no options."}},
+{id:9,stage:4,name:"Emotional firewall",line:"Stay empathetic without catching other people's panic.",
+what:"Emotions are contagious. The firewall is a deliberate decision to keep your own state when someone near you is panicking or angry. Empathy means understanding what they feel. Absorption means taking it on as your own.",
+steps:["Before a heated situation, imagine a boundary around yourself.","Notice their energy level, then choose not to match it.","Do the opposite: if they're loud, speak quietly; if they're fast, slow down.","Acknowledge, then redirect: 'This is worrying, and I think we can work through it step by step.'"],
+example:"Someone you mentor panics the night before an assessment. You stay slow and steady, acknowledge the worry, and walk them through a plan.",
+ev:"some",evNote:"Emotional contagion is well documented, and calmly not matching someone's intensity is standard in de-escalation training. The 'protective bubble' image is a personal aid, not a researched method.",
+drill:"In your next tense conversation, deliberately speak more slowly than the other person.",
+quiz:{q:"What's the difference between empathy and emotional absorption?",o:["There's no difference","Empathy is understanding their feeling; absorption is taking it on as yours","Absorption is healthier","Empathy means agreeing with them"],a:1,x:"You can care about someone's feelings without taking on their panic."}},
+{id:10,stage:4,name:"Energy management",line:"Calm is much easier when your tank isn't empty.",
+what:"When your energy is depleted, you get far more reactive. Most people manage their time but ignore their energy, then wonder why they snap by evening.",
+steps:["Audit your day: which activities drain you, and which restore you?","Put restoring activities after draining ones.","Protect your peak hours for the hardest work.","Set energy boundaries: limit news, social media and time with people who drain you.","Look after sleep, exercise and steady meals."],
+example:"After a draining review meeting, you take a 15-minute walk before your next session instead of going straight in.",
+ev:"strong",evNote:"The link between sleep loss and emotional reactivity is well established. A 2007 study found that sleep-deprived people's amygdalas reacted far more strongly to negative images. Exercise also has strong evidence for lowering stress. The drain/restore audit is common sense rather than a studied method.",
+drill:"Write down your three biggest energy drains and one restorer for each.",
+quiz:{q:"Which of these has the strongest evidence for affecting emotional reactivity?",o:["The colour of your desk","Sleep","How many meetings you have","Morning mantras"],a:1,x:"Sleep deprivation strongly increases emotional reactivity."}},
+{id:11,stage:5,name:"Verbal de-escalation",line:"Calm an angry person down without losing your own composure.",
+what:"Most aggression comes from fear, frustration or feeling unheard. When you respond to the underlying need rather than the behaviour, the temperature drops.",
+steps:["Lower your voice instead of matching their volume.","Slow down your speech.","Acknowledge the emotion without agreeing with the behaviour: 'I can see you're really frustrated.'","Ask questions instead of making statements: 'Help me understand what would work better for you.'","Find something you can genuinely agree with, however small."],
+example:"Someone angrily says an assessment was unfair. You lower your voice, acknowledge the frustration, ask which question felt unfair, and agree that clarity matters.",
+ev:"strong",evNote:"These steps match standard de-escalation guidance in healthcare, policing and customer service. The audiobook's advanced 'empathy bridge' (acknowledge their view before giving yours) is standard practice too.",
+drill:"Use one acknowledging sentence in a disagreement today.",
+quiz:{q:"Why ask questions instead of making statements?",o:["To trap them","Questions engage their thinking and help them feel heard","To stall for time","Statements are rude"],a:1,x:"Questions move the conversation from conflict towards solving the problem."}},
+{id:12,stage:5,name:"Strategic silence",line:"A calm pause gives you time to think and often makes others say more.",
+what:"Most people rush to fill a silence. A comfortable pause before you answer shows you're taking the question seriously and gives you time to find your best answer.",
+steps:["When someone asks you something difficult, pause for 3 to 5 seconds before answering.","When someone says something provocative, pause and let them clarify or soften it.","Keep the silence relaxed: steady eye contact, easy posture. Never use it to punish.","Pause after an important point so it lands."],
+example:"In an interview, someone asks why you left your last role. You pause, then give a clear, considered answer instead of a rushed one.",
+ev:"some",evNote:"Pausing to think before you respond is sensible and widely taught. The claim that whoever speaks first after an offer will make the next concession is negotiation folklore, not a research finding.",
+drill:"In one conversation today, pause for 3 seconds before answering every question.",
+quiz:{q:"What makes a silence strategic rather than awkward?",o:["Looking away","Staying relaxed and thoughtful","Crossing your arms","Making it very long"],a:1,x:"Relaxed body language makes the pause read as thoughtfulness, not hostility."}},
+{id:13,stage:6,name:"Pressure performance",line:"Treat pressure as importance, and a racing heart as readiness.",
+what:"Most people perform worse under pressure. This protocol changes what pressure means to you and how you read your body's signals.",
+steps:["Acknowledge the stakes without catastrophising: 'This matters', not 'If I mess this up, I'm finished.'","Focus on your preparation and process, not on outcomes you can't control.","Read a racing heart and sharp focus as your body getting ready.","Slow your decisions down slightly so you don't rush into careless mistakes.","Practise under artificial pressure (a critical audience, time limits) to build 'clutch confidence'."],
+example:"Before a live demo, your heart is pounding. You tell yourself: 'My body is getting ready. Focus on explaining step two clearly.'",
+ev:"strong",evNote:"Arousal reappraisal is well researched. In studies by Jeremy Jamieson and by Alison Wood Brooks (2014), people who reframed anxiety as excitement did better on tests, public speaking and maths. Focusing on process is also standard sports psychology.",
+drill:"Before your next challenge, say out loud: 'I'm excited' or 'My body is getting ready.'",
+quiz:{q:"How does the protocol tell you to read a racing heart?",o:["As panic","As your body preparing for peak performance","As a reason to leave","As a sign you're unprepared"],a:1,x:"Reframing arousal as readiness is the core move, and research supports it."}},
+{id:14,stage:6,name:"High-stakes decision matrix",line:"A fast, structured way to decide under pressure.",
+what:"Under pressure, people either freeze from overthinking or act on impulse. Four quick questions give you a middle path that is both fast and careful.",
+steps:["Upside: what's the best that could happen with each option?","Downside: what's the worst realistic outcome?","Probability: how likely is each option to succeed?","Reversibility: can I change course if I learn something new?","Then ask: which choice will I regret least in 10 years?"],
+example:"Choosing between two contracts, you notice one is easy to leave after three months. Its reversibility makes the decision much easier.",
+ev:"some",evNote:"This is a simplified expected-value check, which is sound. Reversibility is the most underrated question: decisions you can easily undo deserve far less agonising. The regret question was popularised by Jeff Bezos. It's useful, but not a tested method.",
+drill:"Run the four questions on one decision you're putting off.",
+quiz:{q:"Which question helps most with decisions you can easily undo?",o:["Upside","Probability","Reversibility","Downside"],a:2,x:"If a choice is reversible, you can decide quickly and adjust later."}},
+{id:15,stage:7,name:"Cognitive restructuring",line:"Catch thinking errors and replace them with accurate thoughts.",
+what:"Your emotional reactions depend mostly on how you interpret events. Cognitive restructuring means spotting common thinking errors and correcting them.",
+steps:["Learn the common distortions: all-or-nothing thinking, catastrophising, mind-reading, personalising.","When you notice a strong reaction, ask: what exactly am I thinking?","Ask: is this thought accurate, and is it helpful?","Ask: what's a more accurate way to see this?","Check the evidence: what supports it, what doesn't, and what would I tell a friend?"],
+example:"Your manager hasn't replied to your email in two days. Thought: 'They're unhappy with me.' That's mind-reading. A more accurate thought: 'They're probably busy. I'll follow up politely.'",
+ev:"strong",evNote:"This is the core of cognitive behavioural therapy (CBT), which has the strongest evidence of anything in this audiobook for reducing anxiety and depression.",
+drill:"Write down one stressful thought today and check the evidence for it.",
+quiz:{q:"Assuming you know what someone else is thinking is which distortion?",o:["Catastrophising","Mind-reading","Personalising","All-or-nothing thinking"],a:1,x:"Mind-reading means treating your guess about someone's thoughts as fact."}},
+{id:16,stage:7,name:"Emotional aikido",line:"Handle emotional attacks and manipulation by redirecting them, not resisting them.",
+what:"Like the martial art, you don't meet force with force. You acknowledge the emotion and steer the conversation towards something concrete, while keeping your boundaries.",
+steps:["Tell genuine emotion, which deserves support, apart from manipulation, which shouldn't be rewarded.","Don't fight the emotion directly.","Validate, then redirect: 'I can see you're upset. What specifically would you like me to do differently?'","Keep clear boundaries about what you will and won't do."],
+example:"Someone says, 'You never listen to me.' You answer: 'It sounds like you don't feel heard, and that matters to me. Help me understand what I've been missing.'",
+ev:"some",evNote:"Validating and then redirecting is good communication practice, and it appears in therapies such as DBT. Notice that it largely repeats techniques 9 and 11 under a new name.",
+drill:"Use one 'validate, then ask what specifically' response this week.",
+quiz:{q:"What does the validate-and-redirect response avoid doing?",o:["Showing that you care","Defending yourself or accepting blame","Asking questions","Staying calm"],a:1,x:"You acknowledge the feeling without arguing, and without admitting a fault that isn't yours."}},
+{id:17,stage:8,name:"Stress inoculation",line:"Small, controlled doses of stress build resistance to big ones.",
+what:"Avoiding stress leaves you fragile when it finally arrives. Like a vaccine, deliberate exposure to stress you can manage builds tolerance.",
+steps:["Identify situations that cause you mild to moderate stress.","Deliberately seek them out, and use your techniques while you're in them.","Increase the difficulty gradually.","Simulate adversity: present with interruptions, decide against a time limit, role-play with someone acting difficult."],
+example:"Speaking up in large meetings makes you nervous, so you commit to making one comment in every meeting this month.",
+ev:"strong",evNote:"Stress inoculation training is a real, well-studied method that psychologist Donald Meichenbaum developed in the 1970s, and graded exposure is a cornerstone of anxiety treatment. Keep the doses manageable: overwhelming yourself backfires.",
+drill:"Do one small thing today that you'd normally avoid.",
+quiz:{q:"What's the key rule of stress inoculation?",o:["Jump straight into the hardest situation","Increase the difficulty gradually","Avoid stress until you feel ready","Only do it once"],a:1,x:"Increasing it gradually builds tolerance. Overwhelming exposure can make things worse."}},
+{id:18,stage:8,name:"Integration protocol",line:"Turn a pile of techniques into a personal system.",
+what:"Knowing 21 techniques is useless if you can't remember them in the moment. Instead, you build a small personal toolkit with automatic triggers.",
+steps:["Identify your three most common calm challenges.","Pick the techniques that work best for each one.","Create triggers: jaw tensing leads to the instant reset, entering a meeting to the power pause, a raised voice to the firewall.","Choose a personal mantra, such as 'I choose my response.'"],
+example:"Your three challenges are criticism, last-minute changes and sleep before big days. You match each to two techniques and write them on a card.",
+ev:"some",evNote:"Linking a specific cue to a specific action is how habits form, and it has good evidence. This is a habit-design step rather than a calm technique in its own right.",
+drill:"Write down your three challenges and one trigger for each.",
+quiz:{q:"What is a 'trigger practice'?",o:["Something that makes you angry","A cue that automatically reminds you to use a technique","A daily journal","A breathing count"],a:1,x:"Tying a technique to a cue lets it fire without you having to remember it."}},
+{id:19,stage:9,name:"Identity shift",line:"Act from 'I am someone who stays calm', then collect the proof.",
+what:"If you see yourself as someone who loses their temper, you'll keep finding reasons to lose it. The idea is to adopt the identity of a calm person and back it up with evidence.",
+steps:["Change your language from 'I'm trying to be calmer' to 'I'm someone who stays calm under pressure.'","Create 'identity-anchoring moments': when you'd normally react, act the way a calm person would.","Count each one as evidence.","Picture your future self, who has already mastered calm."],
+example:"Someone cuts you off in traffic. Instead of honking, you think, 'That's not who I am now,' and let it go.",
+ev:"weak",evNote:"Identity-based habits are popular (James Clear's Atomic Habits) and fit some research on self-concept, but there's little direct evidence for this method. The evidence-collecting part is the strongest bit, because identity follows behaviour more than the other way round.",
+drill:"Notice one moment today when you acted calmly, and count it.",
+quiz:{q:"What makes an identity shift stick, according to the audiobook?",o:["Repeating affirmations","Giving your mind evidence that the new identity is true","Telling other people about it","Thinking positively"],a:1,x:"Each calm choice is proof that reinforces the new self-image."}},
+{id:20,stage:9,name:"Preemptive calm",line:"Spot your stress patterns and defuse them before they build.",
+what:"Keeping calm is easier than recovering it. You learn your personal stress formulas and design your days around them.",
+steps:["Run a stress-pattern audit for a few weeks: which situations, times, people or combinations set you off?","Write each one as a formula, such as hungry + interrupted = snappy.","Create a specific fix for each formula.","Design your environment: a tidy workspace, easier routes, less contact with draining people.","Batch stressful tasks into your high-energy hours."],
+example:"You notice that running late + unexpected problems = overwhelm, so you add 15-minute buffers between sessions.",
+ev:"some",evNote:"Self-monitoring and designing your environment are well supported in behaviour-change research. This overlaps heavily with technique 10.",
+drill:"Write down one stress formula you recognise in yourself.",
+quiz:{q:"Which of these is a stress formula?",o:["Calm + coffee","Hungry + interrupted = reactive","Sleep + exercise","Breathing + counting"],a:1,x:"Combinations of factors often predict when you'll lose your composure."}},
+{id:21,stage:10,name:"Ultimate mastery & calm leadership",line:"Become the calm anchor that others steady themselves on.",
+what:"The final technique moves from managing your own state to bringing calm to a group. People tend to orient themselves around the steadiest person in the room.",
+steps:["Be a calm anchor: steady enough that others start to match you.","Communicate in ways that help others think: ask clarifying questions, offer perspective.","Focus on solutions while others focus on blame.","Help people separate what they can control from what they can't.","Teach these skills to others. Teaching deepens your own."],
+example:"Something breaks in the middle of a live class demo and the room starts to panic. You calmly ask: what do we know, what can we control, and what do we try first?",
+ev:"weak",evNote:"Leaders' emotions do spread to their teams, which research on emotional contagion supports. But this chapter is mostly inspiration rather than method, and the claim that calm alone makes you the leader is overstated.",
+drill:"At the next group setback, ask: 'What do we know, and what can we control?'",
+quiz:{q:"Who does the audiobook say people follow in a crisis?",o:["The loudest voice","The person with the most authority","The person who seems most able to get through it","Whoever speaks first"],a:2,x:"Composure signals capability, and people orient around it."}}
+];
+
+const EV_LABEL = {strong:"Strong evidence",some:"Some evidence",weak:"Thin evidence"};
+
+const FACTS = [
+{c:"Naming an emotion ('I'm noticing anger') reduces its intensity.",f:true,x:"Brain-imaging studies of 'affect labeling' found that putting feelings into words reduces amygdala activity."},
+{c:"Two minutes in a victory pose raises testosterone and lowers cortisol.",f:false,x:"The 2010 study failed to replicate in a larger 2015 study, and its lead author disowned the effect in 2016."},
+{c:"Your brain can't tell a vividly imagined experience from a real one.",f:false,x:"Imagery activates overlapping brain areas, which is why rehearsal helps. But the brain clearly does tell the two apart."},
+{c:"Breathing out for longer than you breathe in helps shift you towards calm.",f:true,x:"Slow breathing with a long exhale has reasonable support, including a 2023 Stanford study on daily breathing practice."},
+{c:"Reframing a racing heart as excitement can improve how you perform.",f:true,x:"Studies by Alison Wood Brooks and by Jeremy Jamieson found that reappraising arousal improved performance."},
+{c:"Whoever speaks first after an offer will make the next concession.",f:false,x:"This is popular negotiation folklore, stated in the audiobook as a rule. There's no solid research showing it."},
+{c:"Questioning catastrophic thoughts against the evidence is a core CBT technique.",f:true,x:"Cognitive restructuring is central to CBT, one of the best-evidenced treatments for anxiety."},
+{c:"Sleep loss makes you more emotionally reactive.",f:true,x:"Sleep deprivation sharply increases the amygdala's response to negative stimuli."},
+{c:"Mastering calm will set you apart from 99% of the population.",f:false,x:"There's no data behind this. It's a motivational number, not a measurement."},
+{c:"Gradual exposure to manageable stress builds tolerance to bigger stress.",f:true,x:"This is stress inoculation training (Meichenbaum) and graded exposure, both well studied."}
+];
+
+const WEEKS = [
+{n:"Week 1",t:"Foundation",d:"Make the basics automatic and start talking like a calm person.",ids:[1,2,5,19]},
+{n:"Week 2",t:"Interrupt patterns",d:"Protect yourself from others' chaos, reframe, and begin small stress doses.",ids:[9,3,20,17]},
+{n:"Week 3",t:"Social calm",d:"Practise calm with difficult people, and add the body techniques.",ids:[11,12,16,6]},
+{n:"Week 4",t:"Integrate and lead",d:"Use calm under pressure, for decisions, and for others.",ids:[13,14,18,21]}
+];
+
+const LEVELS = [
+{n:"Ripple",x:0},{n:"Stream",x:120},{n:"Pool",x:300},{n:"Lake",x:550},{n:"Still water",x:850},{n:"Mirror",x:1200}
+];
+
+const XP = {read:10,quiz:15,practice:30,fact:10};
+const KEY = "calm-is-power-quest-v1";
+
+let S = {read:{},quiz:{},practice:{},facts:{},current:0,view:"techniques"};
+
+function load(){
+  try{ const raw = localStorage.getItem(KEY); if(raw){ S = Object.assign(S, JSON.parse(raw)); } }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+}
+
+function today(){
+  const d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function practiceCount(){ return Object.values(S.practice).reduce((a,v)=>a+v.length,0); }
+function practisedIds(){ const s=new Set(); Object.values(S.practice).forEach(v=>v.forEach(i=>s.add(i))); return s; }
+function quizRight(){ return Object.values(S.quiz).filter(v=>v==="right").length; }
+function factsRight(){ return Object.values(S.facts).filter(v=>v==="right").length; }
+function readCount(){ return Object.keys(S.read).length; }
+function totalXP(){
+  return readCount()*XP.read + quizRight()*XP.quiz + practiceCount()*XP.practice + factsRight()*XP.fact;
+}
+function levelIndex(xp){ let i=0; LEVELS.forEach((l,k)=>{ if(xp>=l.x) i=k; }); return i; }
+function streak(){
+  const days = new Set(Object.keys(S.practice).filter(k=>S.practice[k].length));
+  let n=0; const d=new Date();
+  if(!days.has(today())) d.setDate(d.getDate()-1); // streak still alive if you practised yesterday
+  for(;;){
+    const k = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    if(days.has(k)){ n++; d.setDate(d.getDate()-1); } else break;
+  }
+  return n;
+}
+
+function toast(msg, lv){
+  const el = document.createElement("div");
+  el.className = "toast"+(lv?" lv":"");
+  el.textContent = msg;
+  document.getElementById("toasts").appendChild(el);
+  setTimeout(()=>el.remove(), lv?3200:1800);
+}
+
+function gain(fn, msg){
+  const before = levelIndex(totalXP());
+  fn();
+  save();
+  const after = levelIndex(totalXP());
+  if(msg) toast(msg);
+  if(after>before){ toast("Level up: "+LEVELS[after].n, true); burst(6); }
+  else burst(1);
+  renderAll();
+}
+
+/* ---------- Rendering ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderStats(){
+  const xp = totalXP(), li = levelIndex(xp), cur = LEVELS[li], nxt = LEVELS[li+1];
+  document.getElementById("lvlName").textContent = cur.n;
+  document.getElementById("lvlNum").textContent = "Level "+(li+1);
+  document.getElementById("xpNow").textContent = xp;
+  document.getElementById("xpNext").textContent = nxt ? (nxt.x-xp)+" to "+nxt.n : "Top level";
+  const pct = nxt ? ((xp-cur.x)/(nxt.x-cur.x))*100 : 100;
+  document.getElementById("xpBar").style.width = Math.max(2,pct)+"%";
+  document.getElementById("sRead").textContent = readCount();
+  document.getElementById("sQuiz").textContent = quizRight();
+  document.getElementById("sStreak").textContent = streak();
+}
+
+function renderMap(){
+  const prac = practisedIds();
+  let h = `<button class="intro-btn" type="button" data-go="0" ${S.current===0?'aria-current="true"':''}>Start here: the big idea</button>`;
+  STAGES.forEach((st,si)=>{
+    const items = T.filter(t=>t.stage===si);
+    const done = items.filter(t=>S.read[t.id]&&S.quiz[t.id]==="right").length;
+    h += `<div class="stage"><div class="stage-h"><span>${st}</span><span>${done}/${items.length}</span></div>`;
+    items.forEach(t=>{
+      h += `<button class="tbtn" type="button" data-go="${t.id}" ${S.current===t.id?'aria-current="true"':''}>
+        <span class="tnum">${t.id}</span><span>${esc(t.name)}</span>
+        <span class="pips" aria-label="${S.read[t.id]?'read':'unread'}, ${S.quiz[t.id]==='right'?'quiz passed':'quiz open'}, ${prac.has(t.id)?'practised':'not practised'}">
+          <i class="pip ${S.read[t.id]?'r':''}"></i><i class="pip ${S.quiz[t.id]==='right'?'q':''}"></i><i class="pip ${prac.has(t.id)?'p':''}"></i>
+        </span></button>`;
+    });
+    h += `</div>`;
+  });
+  h += `<div class="legend"><span><i class="pip r"></i>Read</span><span><i class="pip q"></i>Quiz passed</span><span><i class="pip p"></i>Practised</span></div>`;
+  document.getElementById("map").innerHTML = h;
+}
+
+function renderIntro(){
+  return `<div class="pane-top"><span class="chip">Chapters 1–2</span></div>
+  <h2>The big idea</h2>
+  <p class="lede">Calm isn't being passive or soft. It's the ability to keep thinking clearly while everyone around you is reacting, and like any skill it can be trained.</p>
+  <div class="sec"><h3>The chain the whole book rests on</h3>
+  <ol><li>Something happens. The audiobook argues that every situation is neutral until you decide what it means.</li>
+  <li>Your internal state and interpretation shape how you respond, not the event itself.</li>
+  <li>Your response shapes your results. So working on step 2 changes everything downstream.</li></ol></div>
+  <div class="sec"><h3>What changes when you're calm, according to the book</h3>
+  <p>Your thinking gets clearer. People trust your judgment more. You stop making emotional mistakes like angry emails and burned bridges. And you waste less energy on reactions that don't help you.</p></div>
+  <div class="sec"><h3>An honest note before you start</h3>
+  <div class="evidence">The core idea, that interpretation drives emotion and regulation is trainable, is well supported by psychology. The framing around it is inflated: "set you apart from 99% of the population" has no data behind it, and the "Navy SEALs, surgeons and hostage negotiators" lines are asserted without sources. Every technique page in this guide tells you how strong its evidence actually is.</div></div>
+  <div class="sec"><h3>How to play</h3>
+  <p>Read a technique (+${XP.read} XP), pass its quiz (+${XP.quiz} XP), and log a real practice (+${XP.practice} XP, once per technique per day). Practising on consecutive days builds your streak. The "Fact or hype" tab tests whether you can tell evidence from hype.</p></div>
+  <div class="actions"><button class="btn primary" type="button" data-go="1">Begin with technique 1</button></div>`;
+}
+
+function renderTech(t){
+  const prac = (S.practice[today()]||[]).includes(t.id);
+  const qa = S.quiz[t.id];
+  const qState = S["_qpick_"+t.id];
+  let opts = t.quiz.o.map((o,i)=>{
+    let cls = "";
+    if(qa==="right" && i===t.quiz.a) cls="right";
+    else if(qState!==undefined && qState===i && i!==t.quiz.a) cls="wrong";
+    const dis = qa==="right" ? "disabled" : "";
+    return `<button class="opt ${cls}" type="button" data-ans="${i}" ${dis}>${esc(o)}</button>`;
+  }).join("");
+  let explain = "";
+  if(qa==="right") explain = `<div class="explain"><b>Correct.</b> ${esc(t.quiz.x)}</div>`;
+  else if(qState!==undefined) explain = `<div class="explain"><b>Not quite.</b> Reread the steps above and try another answer.</div>`;
+  const prev = t.id>1 ? t.id-1 : 0, next = t.id<21 ? t.id+1 : null;
+  return `<div class="pane-top"><span class="chip">${STAGES[t.stage]}</span><span class="chip ev ${t.ev}">${EV_LABEL[t.ev]}</span></div>
+  <h2><span class="bignum">${t.id}.</span>${esc(t.name)}</h2>
+  <p class="lede">${esc(t.line)}</p>
+  <div class="sec"><h3>What it is</h3><p>${esc(t.what)}</p></div>
+  <div class="sec"><h3>How to do it</h3><ol>${t.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join("")}</ol></div>
+  <div class="sec"><h3>Example</h3><p class="example">${esc(t.example)}</p></div>
+  <div class="sec"><h3>What the evidence says</h3><p class="evidence">${esc(t.evNote)}</p></div>
+  <div class="sec"><h3>Today's drill</h3><p class="drill"><b>→</b><span>${esc(t.drill)}</span></p></div>
+  <div class="quiz"><h3 class="kicker" style="font-size:12px">Check yourself · +${XP.quiz} XP</h3>
+    <p class="q">${esc(t.quiz.q)}</p><div class="opts">${opts}</div>${explain}</div>
+  <div class="actions">
+    <button class="btn" type="button" id="readBtn" ${S.read[t.id]?"disabled":""}>${S.read[t.id]?"Read ✓":"Mark as read"}<span class="xp">${S.read[t.id]?"":"+"+XP.read}</span></button>
+    <button class="btn primary" type="button" id="pracBtn" ${prac?"disabled":""}>${prac?"Practised today ✓":"I practised this today"}<span class="xp">${prac?"":"+"+XP.practice}</span></button>
+    <span class="spacer"></span>
+    <button class="btn" type="button" data-go="${prev}">← ${prev?prev:"Intro"}</button>
+    ${next?`<button class="btn" type="button" data-go="${next}">${next} →</button>`:""}
+  </div>`;
+}
+
+function renderPane(){
+  const pane = document.getElementById("pane");
+  pane.innerHTML = S.current===0 ? renderIntro() : renderTech(T[S.current-1]);
+  if(S.current>0){
+    const t = T[S.current-1];
+    pane.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
+      const i = +b.dataset.ans;
+      if(i===t.quiz.a){ delete S["_qpick_"+t.id]; gain(()=>{ S.quiz[t.id]="right"; }, "+"+XP.quiz+" XP · quiz passed"); }
+      else { S["_qpick_"+t.id]=i; save(); renderPane(); }
+    }));
+    const rb = document.getElementById("readBtn");
+    rb && rb.addEventListener("click",()=>gain(()=>{ S.read[t.id]=1; }, "+"+XP.read+" XP · read"));
+    const pb = document.getElementById("pracBtn");
+    pb && pb.addEventListener("click",()=>gain(()=>{ const d=today(); S.practice[d]=(S.practice[d]||[]).concat(t.id); }, "+"+XP.practice+" XP · practice logged"));
+  }
+}
+
+function renderFacts(){
+  document.getElementById("fhList").innerHTML = FACTS.map((f,i)=>{
+    const st = S.facts[i];
+    const pick = S["_fpick_"+i];
+    let body;
+    if(st){
+      const right = st==="right";
+      body = `<p class="verdict"><b>${right?"Correct":"Not quite"} — it's ${f.f?"fact":"hype"}.</b> ${esc(f.x)}</p>`;
+    } else {
+      body = `<div class="row"><button class="btn" type="button" data-f="${i}" data-v="1">Fact</button><button class="btn" type="button" data-f="${i}" data-v="0">Hype</button></div>`;
+    }
+    return `<div class="claim ${st?(st==="right"?"done-right":"done-wrong"):""}"><span class="kicker" style="font-size:11px">Claim ${i+1}</span><p class="c">${esc(f.c)}</p>${body}</div>`;
+  }).join("");
+  document.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",()=>{
+    const i=+b.dataset.f, v=b.dataset.v==="1", ok = v===FACTS[i].f;
+    if(ok) gain(()=>{ S.facts[i]="right"; }, "+"+XP.fact+" XP · good call");
+    else { S.facts[i]="wrong"; save(); renderAll(); }
+  }));
+}
+
+function renderWeeks(){
+  const prac = practisedIds();
+  document.getElementById("weeks").innerHTML = WEEKS.map(w=>`<div class="week"><span class="wk">${w.n}</span><h3>${w.t}</h3><p>${w.d}</p><ul>${
+    w.ids.map(id=>`<li><button type="button" data-open="${id}"><span class="tick ${prac.has(id)?"on":""}">${prac.has(id)?"✓":""}</span><span>${id}. ${esc(T[id-1].name)}</span></button></li>`).join("")
+  }</ul></div>`).join("");
+  document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{ S.current=+b.dataset.open; setView("techniques"); renderAll(); window.scrollTo({top:0,behavior:"smooth"}); }));
+}
+
+function renderBadges(){
+  const prac = practisedIds(), st = streak();
+  const B = [
+    {i:"1",n:"First drop",d:"Read your first technique",on:readCount()>=1},
+    {i:"½",n:"Halfway",d:"Read 11 techniques",on:readCount()>=11},
+    {i:"21",n:"Whole book",d:"Read all 21 techniques",on:readCount()>=21},
+    {i:"?",n:"Sharp mind",d:"Pass all 21 quizzes",on:quizRight()>=21},
+    {i:"!",n:"Hype detector",d:"Call all 10 fact-or-hype claims correctly",on:factsRight()>=10},
+    {i:"5",n:"Practitioner",d:"Log 5 practices",on:practiceCount()>=5},
+    {i:"~",n:"Body first",d:"Practise breathing and grounding",on:prac.has(5)&&prac.has(6)},
+    {i:"3",n:"Three calm days",d:"Practise 3 days in a row",on:st>=3},
+    {i:"7",n:"Still week",d:"Practise 7 days in a row",on:st>=7},
+    {i:"30",n:"The path",d:"Practise every technique in the 30-day plan",on:WEEKS.every(w=>w.ids.every(id=>prac.has(id)))}
+  ];
+  document.getElementById("badges").innerHTML = B.map(b=>`<div class="badge ${b.on?"on":""}"><div class="ic">${b.i}</div><b>${b.n}</b><span>${b.d}</span></div>`).join("");
+  const days = Object.keys(S.practice).filter(k=>S.practice[k].length).sort().reverse();
+  document.getElementById("logTable").innerHTML = days.length
+    ? `<table><thead><tr><th>Date</th><th>Practised</th></tr></thead><tbody>${days.map(d=>`<tr><td>${d}</td><td>${S.practice[d].map(id=>esc(T[id-1].name)).join(", ")}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="muted">No practices logged yet. Open any technique, do its drill, then press "I practised this today".</p>`;
+}
+
+function renderAll(){ renderStats(); renderMap(); renderPane(); renderFacts(); renderWeeks(); renderBadges(); }
+
+function setView(v){
+  S.view = v; save();
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.view===v?"true":"false"));
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id==="view-"+v));
+  try{ if(location.hash!=="#"+v) history.replaceState(null,"","#"+v); }catch(e){}
+}
+
+document.addEventListener("click", e=>{
+  const g = e.target.closest("[data-go]");
+  if(g){ S.current=+g.dataset.go; save(); renderMap(); renderPane();
+    if(window.innerWidth<=860) document.getElementById("pane").scrollIntoView({behavior:"smooth",block:"start"});
+    else document.getElementById("pane").scrollIntoView({behavior:"smooth",block:"nearest"}); }
+});
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>setView(t.dataset.view)));
+let resetArmed=false;
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  const note=document.getElementById("resetNote");
+  if(!resetArmed){ resetArmed=true; note.textContent=" Press again to confirm. This clears all XP, quizzes and your log."; return; }
+  S={read:{},quiz:{},practice:{},facts:{},current:0,view:"badges"}; save(); resetArmed=false; note.textContent=" Progress cleared."; renderAll();
+});
+window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(["techniques","fact-or-hype","path","badges"].includes(h)) setView(h); });
+
+/* ---------- Pond: ripples get rarer and softer as you level up ---------- */
+const cv = document.getElementById("pond"), cx = cv.getContext("2d");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let ripples = [], W=0, H=0, last=0;
+function size(){ const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; W=r.width; H=r.height; cv.width=W*d; cv.height=H*d; cx.setTransform(d,0,0,d,0,0); }
+function addRipple(x,y,strong){ ripples.push({x:x??Math.random()*W, y:y??Math.random()*H, r:0, a:strong?0.55:0.28, s:strong?1.6:0.7+Math.random()*0.5}); }
+function burst(n){ for(let i=0;i<n;i++) addRipple(null,null,true); if(reduce) drawStatic(); }
+function calmness(){ return levelIndex(totalXP())/(LEVELS.length-1); }
+function drawBase(){
+  const g = cx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#122a31"); g.addColorStop(1,"#0e1a1f");
+  cx.fillStyle=g; cx.fillRect(0,0,W,H);
+  // lantern reflection
+  const rg = cx.createRadialGradient(W*0.82,H*0.55,0,W*0.82,H*0.55,Math.max(W,H)*0.45);
+  rg.addColorStop(0,"rgba(230,180,101,0.16)"); rg.addColorStop(1,"rgba(230,180,101,0)");
+  cx.fillStyle=rg; cx.fillRect(0,0,W,H);
+}
+function drawStatic(){
+  drawBase();
+  cx.strokeStyle="rgba(114,198,185,0.18)"; cx.lineWidth=1;
+  const n = Math.round(6*(1-calmness()))+1;
+  for(let i=0;i<n;i++){ cx.beginPath(); cx.ellipse(W*(0.15+0.12*i),H*0.7,30+i*14,(30+i*14)*0.32,0,0,Math.PI*2); cx.stroke(); }
+}
+function frame(t){
+  const dt = Math.min(50,t-last); last=t;
+  const c = calmness();
+  const rate = 0.0022*(1-c)+0.00025; // ripples per ms
+  if(Math.random()<rate*dt) addRipple();
+  drawBase();
+  ripples.forEach(p=>{
+    p.r += p.s*dt*0.03; p.a -= dt*0.00012*(1+c);
+    if(p.a<=0) return;
+    for(let k=0;k<3;k++){
+      const rr = p.r - k*10; if(rr<=0) continue;
+      cx.beginPath(); cx.ellipse(p.x,p.y,rr,rr*0.32,0,0,Math.PI*2);
+      cx.strokeStyle=`rgba(114,198,185,${Math.max(0,p.a-k*0.08)})`; cx.lineWidth=1.2; cx.stroke();
+    }
+  });
+  ripples = ripples.filter(p=>p.a>0);
+  requestAnimationFrame(frame);
+}
+cv.parentElement.addEventListener("pointerdown",e=>{
+  if(e.target.closest(".stats")) return;
+  const r=cv.getBoundingClientRect(); addRipple(e.clientX-r.left,e.clientY-r.top,true); if(reduce) drawStatic();
+});
+window.addEventListener("resize",()=>{ size(); if(reduce) drawStatic(); });
+
+/* ---------- Boot ---------- */
+function start(data){
+  load();
+  if(data && data.state) S = Object.assign(S, data.state);
+  const h = location.hash.slice(1);
+  if(["techniques","fact-or-hype","path","badges"].includes(h)) S.view=h;
+  setView(S.view||"techniques");
+  renderAll();
+  size();
+  if(reduce) drawStatic(); else { for(let i=0;i<4;i++) addRipple(); requestAnimationFrame(t=>{last=t;frame(t);}); }
+}
+try{ window.claude?.hot?.snapshot?.(()=>({state:S})); }catch(e){}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+<script src="/assets/topic-nav.js" data-topic="calm" data-section="learn"></script>
+</body>
+</html>
