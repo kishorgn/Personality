@@ -30,7 +30,8 @@ vercel.json                Vercel settings (clean URLs)
    ```
    (use `data-section="practice"` on the practice page).
 4. In `index.html`, copy the Calm `<article class="topic">` block and change the
-   name, text, colour and links (`confidence/learn/index.html`, `confidence/practice/index.html`).
+   name, text, colour and links (`confidence/learn/index.html`, `confidence/practice/index.html`),
+   and the podcast episode URL in its `<a class="listen">` link.
 5. Commit and push. Vercel deploys automatically.
 
 ## Run locally
