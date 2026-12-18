@@ -1,8 +1,7 @@
 // Small floating bar on every topic page: back to all topics, and switch Learn / Practice.
-// Usage: <script src="/assets/topic-nav.js" data-topic="calm" data-section="learn"></script>
+// Usage (from <topic>/<section>/index.html): <script src="../../assets/topic-nav.js" data-topic="calm" data-section="learn"></script>
 (function () {
   var me = document.currentScript;
-  var topic = me.getAttribute("data-topic");
   var section = me.getAttribute("data-section");
   var label = { learn: "Learn", practice: "Practice" };
 
@@ -24,9 +23,9 @@
   nav.className = "pd-nav";
   nav.setAttribute("aria-label", "Site");
   nav.innerHTML =
-    '<a href="/">← Topics</a><span class="pd-sep"></span>' +
+    '<a href="../../index.html">← Topics</a><span class="pd-sep"></span>' +
     ["learn", "practice"].map(function (s) {
-      return '<a href="/' + topic + "/" + s + '/"' + (s === section ? ' aria-current="page"' : "") + ">" + label[s] + "</a>";
+      return '<a href="../' + s + '/index.html"' + (s === section ? ' aria-current="page"' : "") + ">" + label[s] + "</a>";
     }).join("");
   wrap.appendChild(nav);
   document.body.insertBefore(wrap, document.body.firstChild);

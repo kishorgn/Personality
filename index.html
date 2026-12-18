@@ -39,24 +39,20 @@ footer{margin-top:56px;color:var(--muted);font-size:13px}
   <div class="eyebrow">Personality Development</div>
   <h1>Grow one trait <em>at a time.</em></h1>
   <p class="lead">Pick a topic. <b>Learn</b> the ideas behind it, then <b>Practice</b> them in daily life until they become who you are.</p>
-  <div class="grid" id="topics"></div>
+  <div class="grid" id="topics">
+    <!-- One <article> per topic. Copy this block to add a topic. -->
+    <article class="topic" style="--a:#72c6b9">
+      <h2>Calm</h2>
+      <p>Calm is power: stay steady under pressure and respond instead of react.</p>
+      <div class="links">
+        <a class="learn" href="calm/learn/index.html"><b>Learn</b><span>Stages, techniques and quizzes to understand calm.</span></a>
+        <a class="practice" href="calm/practice/index.html"><b>Practice</b><span>Daily field exercises with notes to build the habit.</span></a>
+      </div>
+    </article>
+
+    <article class="topic soon"><h2 style="font-size:28px">More topics soon</h2><p>New topics are added from talks and transcripts.</p></article>
+  </div>
   <footer>Your progress is saved in this browser.</footer>
 </main>
-<script src="/assets/topics.js"></script>
-<script>
-(function(){
-  var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
-  var html=window.TOPICS.map(function(t){
-    return '<article class="topic" style="--a:'+esc(t.accent||"#72c6b9")+'">'+
-      '<h2>'+esc(t.title)+'</h2><p>'+esc(t.tagline)+'</p>'+
-      '<div class="links">'+
-        '<a class="learn" href="/'+esc(t.slug)+'/learn/"><b>Learn</b><span>'+esc(t.learn||"")+'</span></a>'+
-        '<a class="practice" href="/'+esc(t.slug)+'/practice/"><b>Practice</b><span>'+esc(t.practice||"")+'</span></a>'+
-      '</div></article>';
-  }).join("");
-  html+='<article class="topic soon"><h2 style="font-size:28px">More topics soon</h2><p>New topics are added from talks and transcripts.</p></article>';
-  document.getElementById("topics").innerHTML=html;
-})();
-</script>
 </body>
 </html>

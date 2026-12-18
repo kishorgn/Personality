@@ -6,12 +6,12 @@ A static site of personality topics. Each topic has two pages:
 - **Practice**: daily exercises you mark done and add notes to.
 
 No build step: plain HTML, CSS and JavaScript, deployed on Vercel.
+All links are relative, so the site also works when you double-click index.html.
 
 ## Layout
 
 ```
-index.html                 Home page: lists every topic from assets/topics.js
-assets/topics.js           The topic list (one entry per topic)
+index.html                 Home page: one card per topic (plain HTML)
 assets/topic-nav.js        Floating "← Topics · Learn · Practice" bar on topic pages
 calm/learn/index.html      Calm: Learn
 calm/practice/index.html   Calm: Practice
@@ -26,14 +26,11 @@ vercel.json                Vercel settings (clean URLs)
    so progress does not clash with other topics.
 3. Just before `</body>` in each page, add the nav bar:
    ```html
-   <script src="/assets/topic-nav.js" data-topic="confidence" data-section="learn"></script>
+   <script src="../../assets/topic-nav.js" data-section="learn"></script>
    ```
    (use `data-section="practice"` on the practice page).
-4. Add an entry to `assets/topics.js`:
-   ```js
-   { slug: "confidence", title: "Confidence", tagline: "…", accent: "#e6b465",
-     learn: "…", practice: "…" }
-   ```
+4. In `index.html`, copy the Calm `<article class="topic">` block and change the
+   name, text, colour and links (`confidence/learn/index.html`, `confidence/practice/index.html`).
 5. Commit and push. Vercel deploys automatically.
 
 ## Run locally
