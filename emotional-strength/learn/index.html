@@ -3,31 +3,758 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0e1a1f">
 <title>Emotional Strength · Learn</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0e1a1f;--surface:#15262c;--ink:#e7eff0;--muted:#93aab0;--line:#2a434b;--a:#e6b465}
+:root{
+  /* Layout idea: a still pond at dusk. The header pond gets calmer as your XP grows; below it, a stage map on the left and a reading pane on the right. */
+  --bg:#0e1a1f;
+  --surface:#15262c;
+  --surface-2:#1c3138;
+  --ink:#e7eff0;
+  --muted:#93aab0;
+  --line:#2a434b;
+  --accent:#e6b465;      /* lantern amber */
+  --calm:#e6b465;        /* still-water teal */
+  --good:#7fcf8f;
+  --warn:#e6b465;
+  --bad:#e58a7f;
+  --display:"Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% 0%,#3a2f1d 0,transparent 40%),var(--bg);color:var(--ink);font:16px/1.55 Figtree,ui-sans-serif,system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:56px 22px}
-.eyebrow{color:var(--a);font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
-h1{font:400 clamp(40px,7vw,64px)/1.02 "Instrument Serif",Georgia,serif;margin:12px 0 16px}
-h1 em{color:var(--a)}
-p{color:var(--muted);font-size:18px}
-.box{margin-top:32px;border:1px dashed var(--line);border-radius:18px;padding:22px;background:var(--surface)}
-.box b{color:var(--ink)}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Header / pond */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+#pond{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-inner{position:relative;max-width:1180px;margin:0 auto;padding:28px 20px 22px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);font-weight:600}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,6vw,68px);line-height:1;margin:6px 0 8px;text-wrap:balance}
+h1 em{color:var(--accent)}
+.sub{color:var(--muted);max-width:58ch;margin:0}
+.stats{display:grid;gap:10px;min-width:260px;background:rgba(14,26,31,.72);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.lvl{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.lvl-name{font-family:var(--display);font-size:28px;line-height:1}
+.lvl-num{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--calm),var(--accent));border-radius:99px;transition:width .6s ease}
+.stat-row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat-row b{color:var(--ink);font-weight:600}
+
+/* Tabs */
+.tabs{max-width:1180px;margin:0 auto;padding:14px 20px 0;display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:transparent;border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:99px;cursor:pointer;font-size:14px;font-weight:500}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]:hover{color:var(--bg)}
+
+main{max-width:1180px;margin:0 auto;padding:18px 20px 60px}
+.view{display:none}
+.view.on{display:block}
+
+/* Techniques view */
+.tech-grid{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}
+.map{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.map .intro-btn{width:100%;text-align:left;background:transparent;border:0;color:var(--calm);padding:8px 10px;border-radius:8px;cursor:pointer;font-weight:600;font-size:14px}
+.map .intro-btn[aria-current="true"]{background:var(--surface-2)}
+.stage{padding:8px 4px 4px}
+.stage-h{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:0 8px 4px;display:flex;justify-content:space-between}
+.tbtn{width:100%;display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;text-align:left;background:transparent;border:0;color:var(--ink);padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+.tbtn:hover{background:var(--surface-2)}
+.tbtn[aria-current="true"]{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent)}
+.tnum{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;text-align:right}
+.pips{display:flex;gap:3px}
+.pip{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.pip.r{background:var(--calm)}
+.pip.q{background:var(--accent)}
+.pip.p{background:var(--good)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:10px 8px 4px;border-top:1px solid var(--line);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:5px}
+
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px clamp(18px,3vw,34px) 30px;min-width:0}
+.pane-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font-weight:500}
+.ev{font-weight:600}
+.ev.strong{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
+.ev.some{color:var(--calm);border-color:color-mix(in srgb,var(--calm) 45%,transparent)}
+.ev.weak{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,4.4vw,48px);line-height:1.05;margin:8px 0 6px;text-wrap:balance}
+.bignum{color:var(--accent);font-style:italic;margin-right:.2em}
+.lede{font-size:19px;color:var(--ink);max-width:62ch;margin:0 0 18px}
+.sec{max-width:68ch;margin:22px 0 0}
+.sec h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);margin:0 0 6px;font-weight:700}
+.sec p{margin:0}
+.sec ol{margin:0;padding-left:0;list-style:none;counter-reset:s;display:grid;gap:8px}
+.sec ol li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:6px}
+.sec ol li::before{content:counter(s);font-family:var(--display);font-size:22px;color:var(--accent);line-height:1.2}
+.example{background:var(--surface-2);border-left:3px solid var(--calm);padding:12px 14px;border-radius:0 10px 10px 0}
+.evidence{background:var(--surface-2);padding:12px 14px;border-radius:10px;border:1px solid var(--line)}
+.drill{display:flex;gap:10px;align-items:flex-start}
+.drill b{color:var(--accent)}
+
+.quiz{margin-top:26px;max-width:68ch;border:1px solid var(--line);border-radius:12px;padding:16px}
+.quiz h3{margin:0 0 4px}
+.quiz .q{font-weight:600;margin:0 0 10px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:15px}
+.opt:hover:not([disabled]){border-color:var(--calm)}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.opt[disabled]{cursor:default}
+.explain{margin-top:10px;font-size:15px;color:var(--muted)}
+.explain b{color:var(--ink)}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:600;font-size:14px}
+.btn:hover:not([disabled]){border-color:var(--calm)}
+.btn.primary{background:var(--accent);color:#1a1408;border-color:var(--accent)}
+.btn.primary:hover:not([disabled]){filter:brightness(1.07)}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn .xp{font-weight:500;opacity:.8;margin-left:4px}
+.spacer{flex:1}
+
+/* Fact or hype */
+.fh-head{max-width:68ch}
+.fh-list{display:grid;gap:12px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.claim{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.claim.done-right{border-color:color-mix(in srgb,var(--good) 55%,var(--line))}
+.claim.done-wrong{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.claim p.c{font-family:var(--display);font-size:22px;line-height:1.25;margin:0}
+.claim .row{display:flex;gap:8px}
+.claim .row .btn{flex:1}
+.verdict{font-size:14px;color:var(--muted)}
+.verdict b{color:var(--ink)}
+
+/* Path */
+.weeks{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));margin-top:16px}
+.week{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.week h3{font-family:var(--display);font-weight:400;font-size:26px;margin:0}
+.week .wk{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);font-weight:700}
+.week p{color:var(--muted);font-size:14px;margin:6px 0 10px}
+.week ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.week li button{width:100%;display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 10px;cursor:pointer;text-align:left;font-size:14px}
+.week li button:hover{border-color:var(--calm)}
+.tick{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);flex:none;display:grid;place-items:center;font-size:10px}
+.tick.on{background:var(--good);border-color:var(--good);color:#0e1a1f}
+
+/* Badges & log */
+.badges{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin-top:16px}
+.badge{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:6px;opacity:.5}
+.badge.on{opacity:1;border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.badge .ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:22px;background:var(--surface-2);color:var(--muted)}
+.badge.on .ic{background:var(--accent);color:#1a1408}
+.badge b{font-size:15px}
+.badge span{font-size:13px;color:var(--muted)}
+.log{margin-top:26px;max-width:68ch}
+.log h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);margin:0 0 8px}
+.log table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.log td,.log th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.log th{color:var(--muted);font-weight:500}
+.muted{color:var(--muted)}
+.reset{margin-top:18px}
+
+.section-h{font-family:var(--display);font-weight:400;font-size:clamp(32px,4vw,44px);margin:4px 0 6px}
+
+/* Toast */
+.toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:20}
+.toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-weight:600;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:pop .25s ease}
+.toast.lv{background:var(--accent);color:#1a1408}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+
+@media (max-width:860px){
+  .tech-grid{grid-template-columns:1fr}
+  .map{position:static;max-height:none}
+  .hero-inner{grid-template-columns:1fr}
+  .stats{min-width:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .bar>i{transition:none}
+  .toast{animation:none}
+}
 </style>
 </head>
 <body>
+<header class="hero">
+  <canvas id="pond" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <div>
+      <div class="kicker">26 techniques · read, test, practise</div>
+      <h1>Emotionally <em>Strong</em></h1>
+      <p class="sub">These 26 techniques from <i>How to Be Emotionally Strong</i>, written out in full with an honest note on the evidence for each. Reading earns a little XP. Practising earns the most. The water above gets stiller as you level up.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="lvl"><span class="lvl-name" id="lvlName">Spark</span><span class="lvl-num" id="lvlNum">Level 1</span></div>
+      <div class="bar"><i id="xpBar"></i></div>
+      <div class="stat-row"><span><b id="xpNow">0</b> XP</span><span id="xpNext">120 to Steady</span></div>
+      <div class="stat-row"><span>Read <b id="sRead">0</b>/26</span><span>Quiz <b id="sQuiz">0</b>/26</span><span>Streak <b id="sStreak">0</b>d</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab" role="tab" id="tab-techniques" data-view="techniques" aria-selected="true">Techniques</button>
+  <button class="tab" role="tab" id="tab-fact-or-hype" data-view="fact-or-hype" aria-selected="false">Fact or hype</button>
+  <button class="tab" role="tab" id="tab-path" data-view="path" aria-selected="false">4-week path</button>
+  <button class="tab" role="tab" id="tab-badges" data-view="badges" aria-selected="false">Badges &amp; log</button>
+</nav>
+
 <main>
-  <div class="eyebrow">Emotional Strength · Learn</div>
-  <h1>How to be <em>emotionally strong</em></h1>
-  <p>The ideas, habits and techniques for staying steady when emotions run high, with quizzes to check your understanding.</p>
-  <div class="box"><b>Coming soon.</b> This page will be filled in from the audiobook <i>How to Be Emotionally Strong: Best Habits to Control Your Emotions</i>.</div>
+  <section class="view on" id="view-techniques">
+    <div class="tech-grid">
+      <aside class="map" id="map" aria-label="Technique map"></aside>
+      <article class="pane" id="pane"></article>
+    </div>
+  </section>
+
+  <section class="view" id="view-fact-or-hype">
+    <div class="fh-head">
+      <div class="kicker">Mini-game · +10 XP each</div>
+      <h2 class="section-h">Fact or hype?</h2>
+      <p class="muted">The audiobook mixes solid research with confident claims that don't hold up. Each card below is a claim it makes, or one close to it. Decide which is which.</p>
+    </div>
+    <div class="fh-list" id="fhList"></div>
+  </section>
+
+  <section class="view" id="view-path">
+    <div class="fh-head">
+      <div class="kicker">Your first month</div>
+      <h2 class="section-h">The 4-week path</h2>
+      <p class="muted">A four-week starter plan built from the audiobook's daily routine. The audiobook says real change takes 66 to 90 days, so repeat it. A tick appears once you've logged a practice of that technique. Tap one to open it.</p>
+    </div>
+    <div class="weeks" id="weeks"></div>
+  </section>
+
+  <section class="view" id="view-badges">
+    <div class="fh-head">
+      <div class="kicker">Progress</div>
+      <h2 class="section-h">Badges</h2>
+    </div>
+    <div class="badges" id="badges"></div>
+    <div class="log">
+      <h3>Practice log</h3>
+      <div id="logTable"></div>
+      <button class="btn reset" id="resetBtn" type="button">Reset all progress</button>
+      <span class="muted" id="resetNote"></span>
+    </div>
+  </section>
 </main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+const STAGES = ["Foundations","Awareness","Regulate","Daily routine","Advanced tools","Triggers","Pressure","Resilience","People","Unshakable"];
+
+const T = [
+{id:1,stage:0,name:"Ride the wave",line:"Strong feelings pass on their own if you stop feeding them with stories.",
+what:"The audiobook's core idea about how emotions work: a trigger sets off your brain's alarm system, the amygdala, and stress hormones flood your body. That surge fades by itself fairly quickly. What keeps it going for hours is the story you keep telling yourself about why you should still be angry or scared.",
+steps:["When a strong feeling hits, notice it has started: 'Here's the wave.'","Don't act on it yet. Let your body ride the surge for a minute or two.","Catch the story you're replaying ('they always do this', 'I'll never manage') and stop rehearsing it.","Once the surge drops, decide what to do."],
+example:"A curt email from your manager makes your face go hot. You notice the wave, leave the reply for ten minutes, and stop rereading the email. By the time you answer, the heat has gone.",
+ev:"some",evNote:"The '90 seconds' figure comes from neuroanatomist Jill Bolte Taylor's book, not from experiments, and real emotions vary a lot in how long they last. But the core point is well supported: rumination, replaying the story, is one of the strongest known drivers of lasting anger, anxiety and low mood.",
+drill:"Next time something annoys you, time how long the physical surge lasts when you stop replaying it.",
+quiz:{q:"According to the audiobook, what keeps an emotion going long after the trigger?",o:["Stress hormones that never clear","The stories we keep telling ourselves about it","Not breathing deeply enough","Other people's reactions"],a:1,x:"Replaying the story re-triggers the feeling. Stop rehearsing it and the surge fades."}},
+{id:2,stage:0,name:"Rewire by repetition",line:"Every time you choose a new response, the new path gets easier and the old one weaker.",
+what:"Your reactions are habits, built by repetition. The same process can build new ones. Each time you choose a calmer response over the automatic one, you make that response a little more likely next time. It takes many repetitions, so expect months, not days.",
+steps:["Pick one reaction you want to change, such as snapping when interrupted.","Decide the new response in advance: 'When I'm interrupted, I take a breath and say: let me finish this point.'","Use it every time, even when it feels forced.","Count the repetitions. Slips are normal: just do the new response next time."],
+example:"You tend to sigh and go quiet when plans change. You decide your new response is 'OK, what's the new plan?' and use it ten times over two weeks. By the tenth, it comes out almost by itself.",
+ev:"some",evNote:"Habit research supports this: in a well-known 2010 study by Phillippa Lally, new habits took a median of 66 days to become automatic, with a huge range from 18 to 254 days. The audiobook's '66 days for habits, 90 for emotions' is a tidier version of that. Brain-imaging claims are oversold: a large 2022 study found no measurable brain-structure change after 8 weeks of mindfulness training.",
+drill:"Write one 'When X happens, I will Y' sentence for a reaction you want to change.",
+quiz:{q:"What does habit research say about how long it takes for a new response to become automatic?",o:["About 3 days","Exactly 21 days","It varies widely, around two months on average","It can't be changed in adults"],a:2,x:"The median in Lally's study was 66 days, with a wide range. Slips along the way didn't stop people forming the habit."}},
+{id:3,stage:1,name:"Body signal scan",line:"Learn the physical signature of each emotion so you catch it early.",
+what:"Emotions show up in the body before you put words to them. The audiobook's first pillar, emotional awareness, is about catching those signals while the feeling is still small enough to handle.",
+steps:["Learn your own signatures. The audiobook's examples: anger as a tight jaw and shoulders, anxiety as a tight chest or stomach, fear as a tight throat.","Several times a day, scan from the top of your head down to your feet.","When you find tension, name the feeling behind it: 'I'm noticing frustration.'","Breathe into that area and let it soften."],
+example:"Halfway through a meeting you notice your shoulders are up near your ears. You name it, 'I'm getting defensive', and drop them before you speak.",
+ev:"strong",evNote:"Naming feelings has solid evidence. In 2007 brain-imaging studies, Matthew Lieberman's team found that putting a feeling into words calmed activity in the amygdala. The idea that each emotion has a fixed body location is a simplification: signals vary from person to person, so learn your own rather than following a chart.",
+drill:"Do one 60-second head-to-toe scan today and name one feeling you find.",
+quiz:{q:"Why does the audiobook want you to notice body signals?",o:["To ignore them","To catch an emotion while it's still small and manageable","To diagnose illness","To show other people how you feel"],a:1,x:"Catching a feeling early gives you a chance to choose your response before it takes over."}},
+{id:4,stage:1,name:"Two-hour check-in",line:"A short, regular pause to ask what you're feeling and what to do with it.",
+what:"Most people go all day without noticing how they feel until they blow up. A regular check-in keeps your awareness switched on.",
+steps:["Set a phone reminder every two hours during your waking day.","When it goes off, stop and ask: What am I feeling right now?","Where do I feel it in my body?","Is this feeling helping me or holding me back?","Do I need to calm this down, or just notice it?"],
+example:"At 3pm your reminder buzzes. You notice irritation, about a 5 out of 10, in your chest. It's from a long queue at lunch, and it's spilling into your emails. You take three breaths and move on.",
+ev:"some",evNote:"Regular self-monitoring is a standard tool in therapy and behaviour change, and it helps people spot their patterns. The audiobook's claim that the check-ins keep your prefrontal cortex 'actively engaged' is a dressed-up way of saying they keep you paying attention.",
+drill:"Set three check-in reminders for tomorrow and answer the four questions each time.",
+quiz:{q:"Which of these is one of the check-in questions?",o:["Who caused this feeling?","Is this emotion serving me or limiting me?","How can I hide this feeling?","What would make me feel nothing?"],a:1,x:"Asking whether a feeling helps or limits you turns noticing into a choice."}},
+{id:5,stage:2,name:"Conscious breathing",line:"Your breath is the one part of your stress system you can steer directly.",
+what:"Stress makes breathing fast and shallow, which tells your body it's in danger and makes you more stressed. Slow, deep breathing, especially with a long out-breath, sends the opposite signal.",
+steps:["Breathe in slowly through your nose.","Breathe out for longer than you breathed in.","Keep it up for one to five minutes.","Practise when you're calm, so it's easy to reach for when you're not."],
+example:"Your child spills juice on your laptop. Before you say anything, you breathe out slowly twice. Your voice comes out steady.",
+ev:"strong",evNote:"Slow breathing has good evidence for lowering stress. A 2023 Stanford study by Melis Yilmaz Balban found that five minutes a day of slow breathing with long out-breaths improved mood, slightly more than mindfulness meditation did. The audiobook is right that breathing is the easiest part of the stress response to control on purpose.",
+drill:"Do two minutes of slow breathing with long out-breaths at a calm moment today.",
+quiz:{q:"Which part of the breath matters most for calming down?",o:["A sharp in-breath","Holding your breath as long as you can","An out-breath longer than the in-breath","Breathing as fast as possible"],a:2,x:"A longer out-breath is the part most linked to the body's calming system."}},
+{id:6,stage:2,name:"Pause and breathe",line:"Three breaths and three questions between the trigger and your response.",
+what:"This is the audiobook's in-the-moment tool. The pause gives your thinking brain time to catch up with your alarm system, and the questions move you from reacting to choosing.",
+steps:["The moment you feel triggered, stop before you speak or act.","Take three slow, deep breaths.","Ask: What am I feeling right now?","Ask: What is this feeling trying to tell me?","Ask: What response would serve my long-term goals?"],
+example:"A friend cancels on you for the third time. You want to send a sharp message. Instead you breathe three times and see it's hurt, not anger. You reply: 'I'm disappointed. Can we pick a date that will actually work?'",
+ev:"strong",evNote:"Putting a short delay between impulse and action, then naming the feeling and re-thinking the situation, combines three well-supported methods: delay, affect labeling and cognitive reappraisal. It's also close to the 'STOP' skill taught in many therapies.",
+drill:"Use the three breaths and three questions once today, even on something small.",
+quiz:{q:"What is the main purpose of the pause?",o:["To make the other person wait","To give your thinking brain time to come back online","To hide your feelings","To count to ten"],a:1,x:"A short pause lets you think before acting, so you choose a response instead of reacting."}},
+{id:7,stage:3,name:"Morning emotional prep",line:"Set your emotional tone before the world sets it for you.",
+what:"The audiobook's morning routine: before you check your phone, you calm your body, decide how you want to show up, and rehearse the day's hard moments. It takes about ten minutes.",
+steps:["Don't touch your phone for the first part of the morning.","Before getting up, take 10 slow breaths.","Set an intention: how do I want to show up today? Calm, confident, open?","Do a quick body scan and release any tension you find.","Picture one challenge coming up today and see yourself handling it well. Feel it, don't just think it."],
+example:"You have a tense review at 11. Lying in bed, you take ten breaths, choose 'steady and curious', and picture yourself listening to criticism without interrupting.",
+ev:"some",evNote:"Each part has some support: slow breathing, setting a plan in advance (called 'implementation intentions', which has good evidence) and mental rehearsal. The audiobook's claim that most people are emotionally hijacked within 17 minutes of waking has no source. Treat the phone rule as a sensible habit, not a scientific finding.",
+drill:"Tomorrow, do 10 breaths and set one intention before you look at your phone.",
+quiz:{q:"What does the audiobook say to do before you check your phone in the morning?",o:["Read the news to stay informed","Breathe, set an intention and rehearse the day","Answer urgent emails first","Nothing, just get up quickly"],a:1,x:"The idea is to set your own emotional tone before anything outside can trigger you."}},
+{id:8,stage:3,name:"Evening processing",line:"Review, release and appreciate, so today's stress doesn't follow you into tomorrow.",
+what:"At the end of the day you look back at how you handled emotional moments, let go of leftover tension, and note what went well. The audiobook says morning plus evening takes 20 to 30 minutes in total.",
+steps:["Review: what triggered me today, how did I respond, and what would I do differently?","Release: let go of tension through slow breathing, muscle relaxation, a walk, or writing it down.","Appreciate: write three things you're grateful for, including one hard moment that taught you something."],
+example:"Before bed you note that you snapped at a colleague when tired. Next time you'll take a break first. You do five minutes of muscle relaxation, then write three good things from the day.",
+ev:"some",evNote:"Reflecting on what happened and planning a better response is a sound learning method. Writing about stressful events and progressive muscle relaxation both have decent evidence. Gratitude exercises help a little: reviews of the research find real but small effects, smaller than the audiobook suggests.",
+drill:"Tonight, write one thing you'd handle differently and three things you're grateful for.",
+quiz:{q:"Which of these is part of the evening routine?",o:["Checking social media","Planning tomorrow's to-do list","Naming three things you're grateful for","Avoiding thinking about the day"],a:2,x:"The audiobook ends the day with gratitude, including one challenge that helped you grow."}},
+{id:9,stage:4,name:"Reframing",line:"Change the meaning you give to an event, and the feeling follows.",
+what:"Events don't cause emotions on their own. The meaning you give them does. If you treat criticism as an attack, you get angry. If you treat it as useful feedback, you get curious. You question your first interpretation and choose a more useful one that is still true.",
+steps:["When you feel triggered, notice your first interpretation.","Ask: What else could this mean?","Ask: How would an emotionally strong person see this?","Try the growth question: instead of 'Why is this happening to me?', ask 'How is this making me stronger?'"],
+example:"Your proposal gets rejected. First thought: 'They think I'm incompetent.' Reframe: 'They've shown me what they need. Now I know how to pitch the next one.'",
+ev:"strong",evNote:"This is cognitive reappraisal, one of the best-researched ways to manage emotion. Studies by James Gross and others consistently link it to less distress and better wellbeing. One caution: when something is truly unfair, forcing a positive spin can backfire. Aim for an accurate meaning, not a cheerful one.",
+drill:"Take one frustrating moment from this week and write two other ways to see it.",
+quiz:{q:"According to the audiobook, what causes your emotional reaction?",o:["The event itself","The meaning you give to the event","Other people's intentions","Your mood that morning"],a:1,x:"Two people can face the same event and feel very differently, because of what it means to each of them."}},
+{id:10,stage:4,name:"Emotional anchoring",line:"Link a small gesture to a strong feeling, so the gesture can call the feeling back.",
+what:"You pair a physical gesture, such as pressing thumb and finger together, with a moment when you naturally feel calm or confident. After many pairings, the audiobook says, the gesture alone brings the feeling back.",
+steps:["Choose a small, private gesture, such as pressing your thumb and index finger together.","When you naturally feel strong, calm or confident, make the gesture while you feel it fully.","Repeat this many times, in the strongest moments you can.","Use the gesture before a hard moment."],
+example:"Each time you finish a good workout and feel strong, you press thumb and finger together. Weeks later, you do it in the corridor before a difficult conversation.",
+ev:"weak",evNote:"Anchoring comes from NLP (neuro-linguistic programming), which has little research support. There is a related, real effect: cues can bring back associated states, and a familiar ritual before performing can steady people. But don't expect the instant switch the audiobook promises. Treat it as a personal ritual that may help, not a proven method.",
+drill:"Pick your gesture and use it the next time you feel genuinely calm.",
+quiz:{q:"What makes an anchor stronger, according to the audiobook?",o:["Using a complicated gesture","Strong emotion and many repetitions","Using it only once","Telling others about it"],a:1,x:"The audiobook says intensity and repetition build the link. The research behind the idea is thin, though."}},
+{id:11,stage:4,name:"Transmutation",line:"Use the energy of a hard emotion as fuel instead of letting it explode or bottling it up.",
+what:"Negative emotions carry energy. You don't suppress them or act them out destructively. You channel that energy into something useful: anger into determination, fear into preparation, frustration into effort.",
+steps:["Name the emotion and notice the energy in it.","Separate the energy from the destructive urge (shouting, quitting, running away).","Ask: what useful action could this energy power?","Anger becomes assertiveness or focused work. Fear becomes preparation. Frustration becomes more effort."],
+example:"You're angry that a colleague took credit for your idea. Instead of venting, you use the energy to write a clear summary of your contribution and send it to your manager.",
+ev:"some",evNote:"The research supports half of this. Bottling emotions up (suppression) doesn't reduce them and tends to raise stress, as James Gross's work shows. Turning anxiety into action by treating it as energy is also supported. But 'venting' anger, such as hitting a pillow, makes anger worse, so the channel needs to be constructive, not just physical.",
+drill:"Next time you're frustrated, write down one useful action the energy could power, and do it.",
+quiz:{q:"What does transmutation do with a negative emotion?",o:["Suppresses it completely","Expresses it however it comes out","Channels its energy into useful action","Waits for it to disappear"],a:2,x:"You keep the energy but change where it goes."}},
+{id:12,stage:5,name:"Trigger journal",line:"Track your reactions for 30 days to find your real triggers.",
+what:"Most people only have a vague idea of what sets them off. You become a detective: for a month you log every strong reaction, then look for patterns.",
+steps:["For 30 days, note each strong reaction: the situation, the exact trigger, what you felt in your body, the emotion, and what you did.","Once a week, look for patterns. Is it criticism of your ability? Being ignored? Feeling controlled? A tone of voice?","Group them into a few core categories.","Pick the biggest category to work on first."],
+example:"After three weeks you notice most entries involve feeling ignored: talked over in meetings, messages left unread, plans changed without asking you.",
+ev:"some",evNote:"Self-monitoring is a core part of cognitive behavioural therapy (CBT) and is well supported for spotting patterns. The audiobook's claim that most people have 3 to 7 trigger categories causing 80% of their reactivity has no source. It's a useful way to organise your notes, not a measured fact.",
+drill:"Start your trigger journal today with one entry.",
+quiz:{q:"What is the main goal of the trigger journal?",o:["To blame the people who trigger you","To find patterns in what sets you off","To avoid all difficult situations","To feel less"],a:1,x:"Once you see the pattern, you know exactly what to work on."}},
+{id:13,stage:5,name:"Trigger rehearsal",line:"Practise your new response while calm, so it's ready when the trigger hits.",
+what:"Most people only practise staying calm while they're already triggered, which is like learning a skill during a panic. Instead you rehearse your new response in your head while calm, in vivid detail.",
+steps:["Pick one known trigger from your journal.","Sit somewhere quiet and picture the situation in detail: the place, the words, the tone.","See yourself respond the way you want: calm, clear, steady.","Feel it in your body as you rehearse it, then repeat it on other days."],
+example:"Being talked over in meetings sets you off. Each evening this week you picture it happening and see yourself saying calmly: 'I'd like to finish my point.'",
+ev:"some",evNote:"Mental rehearsal has good support in sport and performance, and planning your response in advance helps people follow through. The audiobook also suggests 'reprocessing' painful memories from childhood on your own. Therapies that do this, such as imagery rescripting, have evidence, but for real trauma they should be done with a trained therapist, not alone.",
+drill:"Spend two minutes rehearsing one trigger and your new response.",
+quiz:{q:"Why rehearse while calm instead of during the trigger?",o:["It's more comfortable","Your thinking brain is fully online, so the new pattern is learned better","Triggers never happen in real life","So you can avoid the real situation"],a:1,x:"Learning while calm means your full thinking capacity is available to build the new response."}},
+{id:14,stage:5,name:"Graded exposure",line:"Face your triggers in small, manageable doses and slowly increase them.",
+what:"Avoiding triggers keeps them powerful. Like a vaccine, small controlled doses build tolerance. The audiobook calls this inoculation and exposure: start with the mildest version you can handle, practise your calm response, then step up.",
+steps:["Pick a trigger and list versions of it from mildest to hardest.","Start with the mildest. Stay in it and use your breathing and reframing.","Repeat until it feels manageable.","Then move one step up. Never jump straight to the hardest."],
+example:"Criticism stings. You start by asking a trusted friend for one small piece of feedback. Next month you ask your manager for feedback on a project.",
+ev:"strong",evNote:"Gradual exposure is one of the most proven methods in psychology for fear and anxiety, and stress inoculation training (Donald Meichenbaum) is well studied. The key word is gradual: overwhelming yourself can make things worse.",
+drill:"Do the mildest version of one trigger this week, on purpose.",
+quiz:{q:"What is the key rule of graded exposure?",o:["Start with your worst fear","Increase difficulty step by step","Avoid triggers until you're ready","Do it only once"],a:1,x:"Small steps build tolerance. Jumping to the hardest step can backfire."}},
+{id:15,stage:6,name:"Box breathing",line:"A simple, steady rhythm to keep your head clear under pressure.",
+what:"Under pressure, your breathing speeds up and fuels panic. Box breathing gives you a fixed rhythm to follow. The audiobook says start it as soon as you feel pressure building, not once you're already overwhelmed.",
+steps:["Breathe in for a count of 4.","Hold for 4.","Breathe out for 4.","Hold empty for 4.","Repeat for one to two minutes. Practise until it's automatic."],
+example:"Waiting outside the interview room, you notice your heart racing. You do six rounds of box breathing before you're called in.",
+ev:"some",evNote:"Slow, paced breathing reliably calms the body, and the counting also gives your mind something to focus on. In the 2023 Stanford study, breathing with long out-breaths worked slightly better than box breathing, so if the holds feel uncomfortable, try making the out-breath longer instead.",
+drill:"Do one minute of box breathing now, while calm, to learn the rhythm.",
+quiz:{q:"When does the audiobook say to start pressure breathing?",o:["Only after you panic","As soon as you notice pressure building","Only at night","Never in public"],a:1,x:"Starting early stops the stress response from taking over."}},
+{id:16,stage:6,name:"Tunnel focus",line:"Shrink the problem to the one next action you can control.",
+what:"Under pressure your mind races through everything that could go wrong, which creates more pressure than the situation itself. You narrow your attention to what you can control and the very next step.",
+steps:["Notice when your mind starts listing worst cases.","Ask: what's the one next action I need to take?","Ignore, for now, everything you can't control.","Break the big challenge into small steps and do the first one."],
+example:"A system goes down during your class demo. Instead of thinking about your reputation, you focus on one thing: get the backup slides on screen.",
+ev:"some",evNote:"Focusing on what you can control and on the process, not the outcome, is standard in sports psychology and helps against catastrophising. The audiobook's Navy SEALs examples are motivational stories, not evidence.",
+drill:"For one stressful task today, write only the next single step.",
+quiz:{q:"What does tunnel focus ask you to focus on?",o:["Everything that might go wrong","What other people think","The next specific action you can take","How you'll feel afterwards"],a:2,x:"One controllable next step cuts through the overwhelm."}},
+{id:17,stage:6,name:"Pressure as fuel",line:"Read a racing heart as readiness, not as a sign you're about to fail.",
+what:"Pressure brings a surge of physical energy. Most people read it as anxiety and try to calm down. The audiobook says to read it as excitement and readiness, and use the energy to perform.",
+steps:["When you feel your heart race before something big, don't fight it.","Tell yourself: 'My body is getting ready', or 'I'm excited.'","Use the energy: speak with more intensity, think faster, move with purpose.","Each time you perform well under pressure, notice it. That builds the new link."],
+example:"Before presenting to senior leaders, your hands are shaking. You say quietly, 'I'm excited,' and channel it into a strong opening line.",
+ev:"strong",evNote:"Arousal reappraisal is well researched. Alison Wood Brooks (2014) found that people who said 'I am excited' before public speaking or tests did better than those who tried to calm down, and Jeremy Jamieson's studies found similar effects.",
+drill:"Before your next stressful moment, say 'I'm excited' out loud or in your head.",
+quiz:{q:"What did research find about telling yourself 'I'm excited' before a stressful task?",o:["It made performance worse","It made no difference","It improved performance compared with trying to calm down","It only works for athletes"],a:2,x:"Reframing arousal as excitement improved performance in several studies."}},
+{id:18,stage:6,name:"Pressure recovery",line:"After a big push, recover on purpose before you rush back to normal.",
+what:"Even pressure you handle well drains you. If you jump straight back into normal life, you carry the depletion forward. The audiobook says to build a recovery routine.",
+steps:["After a high-pressure event, take a short break before the next task.","Move your body to burn off stress hormones: a walk, stairs, stretching.","Do a few minutes of slow breathing.","Talk it through with someone, or take quiet time to note what you learned."],
+example:"After a three-hour exam invigilation with problems, you walk around the block for ten minutes before opening your inbox.",
+ev:"some",evNote:"Recovery after effort has good support in occupational health research: short breaks, physical activity and detaching from work all lower stress and burnout. It's common sense that's easy to skip.",
+drill:"After your next demanding task, take a 5-minute walk before starting another.",
+quiz:{q:"Why does the audiobook say recovery is needed even after you handle pressure well?",o:["Because you probably did badly","Because pressure drains your resources either way","Because you should avoid pressure","It isn't needed"],a:1,x:"Handling pressure well still costs energy. Recovery refills it."}},
+{id:19,stage:7,name:"Pain vs suffering",line:"Feel the pain fully; stop adding the story that turns it into suffering.",
+what:"Pain is the natural feeling after a loss, rejection or failure. Suffering is the story you add on top: 'I'm not good enough', 'This always happens', 'I'm a failure.' You allow the pain, and drop the story.",
+steps:["When something hurts, let yourself feel it. Don't pretend it's fine.","Notice the story your mind adds about what it means about you.","Separate the two: 'I feel disappointed' (pain) and 'I'm a failure' (story).","Keep the feeling, question the story."],
+example:"You don't get the promotion. You let yourself feel disappointed for the evening. But when you catch yourself thinking 'I'll never get anywhere', you recognise it as a story, not a fact.",
+ev:"some",evNote:"This idea comes from Buddhist teaching and fits well with modern therapy. Acceptance and commitment therapy (ACT) uses similar 'defusion' skills, and research consistently links rumination and harsh self-judgement to longer-lasting distress.",
+drill:"Next time something stings, write one sentence for the pain and one for the story.",
+quiz:{q:"In this technique, what is 'suffering'?",o:["The unavoidable pain of a loss","The story you add on top of the pain","Physical pain","Feeling nothing"],a:1,x:"Pain is natural. The story about what it says about you is the part you can drop."}},
+{id:20,stage:7,name:"Feel, then learn",line:"Make time to feel a setback fully, then pull out the lesson.",
+what:"Most people either avoid painful feelings or drown in them. Neither builds resilience. You set aside time to feel the emotion fully, then switch to thinking about what it taught you.",
+steps:["After a setback, set aside quiet time to feel it.","Notice where it sits in your body. Breathe into it without judging it.","Once it has moved through, ask: What did this teach me?","Ask: What strength did it show, or what do I need to grow?","Ask: What opportunity might come from this?"],
+example:"After a hard conversation with a family member, you sit for ten minutes with the hurt. Then you write down what you learned about how you both communicate.",
+ev:"some",evNote:"Allowing emotions instead of suppressing them is supported by research, and James Pennebaker's 'expressive writing' studies found benefits from writing about difficult experiences. Looking for meaning or benefit afterwards is linked to better adjustment, but don't force it too early: give the feeling time first.",
+drill:"Write for 10 minutes about one recent setback: first how it felt, then what it taught you.",
+quiz:{q:"What comes first in this technique?",o:["Finding the lesson","Feeling the emotion fully","Telling everyone","Moving on quickly"],a:1,x:"You feel it first. Lessons come more easily once the emotion has moved through."}},
+{id:21,stage:7,name:"Support system",line:"Build the people around you on purpose, and be support for others too.",
+what:"Resilience isn't only individual. It depends on the people around you. Most people never design their support, or are too proud to ask for it. You make sure you have people for practical help, emotional support, honest feedback and inspiration, and you offer the same to others.",
+steps:["List the people you could turn to for practical help, for emotional support, for honest feedback, and for inspiration.","Notice the gaps.","Strengthen one relationship this month: reach out, spend time, ask for help on something small.","Offer support to someone else who is struggling."],
+example:"You realise you have no one to give you honest feedback on your teaching. You ask a respected colleague to sit in on one class.",
+ev:"strong",evNote:"Social support is one of the most consistent predictors of resilience and wellbeing in the research. Helping others is also linked to better mood and sense of purpose. This is one of the best-supported ideas in the audiobook.",
+drill:"Message one person today, either to ask for support or to offer it.",
+quiz:{q:"Which kind of support does the audiobook say you need?",o:["Only emotional support","Several kinds: practical help, emotional support, honest feedback and inspiration","Only professional help","None, strong people manage alone"],a:1,x:"Different challenges need different kinds of support."}},
+{id:22,stage:8,name:"Emotional boundaries",line:"Care about someone's feelings without catching them.",
+what:"Emotions spread between people: stand near someone angry or anxious and you start to feel it too. A boundary is a filter, not a wall. You stay caring and connected, but you notice when their feeling starts becoming yours, and choose not to take it on.",
+steps:["In a charged conversation, check in with yourself: is this my feeling, or theirs?","Name it silently: 'They're anxious. I don't have to be.'","Keep your own breathing slow and your body relaxed.","Stay kind and present without taking on their mood."],
+example:"Your friend calls in a panic about a deadline. You notice your own chest tightening. You remind yourself it's their stress, stay calm, and help them list the next steps.",
+ev:"some",evNote:"Emotional contagion is well documented in research by Elaine Hatfield and others. The audiobook's explanation through 'mirror neurons' is popular but oversold: scientists still debate what mirror neurons do in humans. The skill of staying connected while staying yourself (psychologists call it differentiation) is well established in family therapy.",
+drill:"In your next tense conversation, ask yourself once: 'Is this mine, or theirs?'",
+quiz:{q:"What is an emotional boundary, according to the audiobook?",o:["A wall that stops you caring","A filter that lets you stay caring without absorbing others' emotions","Avoiding upset people","Telling people to calm down"],a:1,x:"Boundaries let you stay connected without being swept along by someone else's mood."}},
+{id:23,stage:8,name:"Calm modelling",line:"Your steadiness helps an upset person find theirs.",
+what:"When someone is upset, you can match their state and escalate, or stay regulated and give them a calm example to follow. It has to be real calm, not a mask: people sense the mismatch.",
+steps:["When someone is upset, slow your own breathing first.","Relax your body and lower your voice slightly.","Let yourself feel what you feel, but choose how you express it.","Give them time. Your steadiness is the message."],
+example:"A student is upset about a grade and their voice is rising. You keep your voice low and slow, sit down, and say, 'Let's go through it together.' Within a minute they sit down too.",
+ev:"some",evNote:"'Co-regulation', calming each other through tone, posture and breathing, is well studied between parents and children and fits what's known about emotional contagion. Evidence between adults is thinner but consistent. The point that faking calm backfires fits research on suppression, which raises stress in both people.",
+drill:"In your next tense moment with someone, lower and slow your voice on purpose.",
+quiz:{q:"Why must the calm be real, not faked?",o:["Faking is against the rules","People sense the mismatch and it makes them more anxious","Faking is too tiring","It doesn't matter"],a:1,x:"The audiobook says real calm helps others settle, while faked calm makes them more uneasy."}},
+{id:24,stage:8,name:"Emotional aikido",line:"Don't meet anger with anger: acknowledge it, then steer towards solving.",
+what:"Like the martial art, you don't meet force with force. When someone attacks you emotionally, you get curious about what they need, acknowledge their feeling, and redirect the energy towards the problem.",
+steps:["Don't defend yourself or attack back.","Get curious: what need of theirs isn't being met? What are they afraid of?","Acknowledge the feeling: 'It sounds like you're feeling unheard.'","Redirect: 'Help me understand what I'm missing, so I can do better.'"],
+example:"Your partner says angrily, 'You never listen to me.' You answer: 'It sounds like you're feeling unheard, and that matters to me. Help me understand what I'm missing.'",
+ev:"some",evNote:"Validating feelings and asking about needs is solid communication practice, used in therapies like DBT and in nonviolent communication. Note that acknowledging a feeling isn't the same as accepting blame. You can validate someone while keeping your own boundaries.",
+drill:"Use one 'It sounds like you're feeling…' response this week.",
+quiz:{q:"What does emotional aikido do with someone's anger?",o:["Matches it","Ignores it","Acknowledges it and redirects it towards solving the problem","Agrees with everything they say"],a:2,x:"You neither fight nor give in: you acknowledge the feeling and steer towards understanding."}},
+{id:25,stage:9,name:"Self-acceptance",line:"Stop fighting yourself: treat yourself the way you'd treat a struggling friend.",
+what:"The last part of the audiobook describes five pillars of being 'unshakable': self-acceptance, purpose, presence, learning from every emotion, and unconditional love. The first is accepting yourself as you are, mistakes and all, while still working to grow.",
+steps:["Notice when you're judging yourself harshly for a feeling or a mistake.","Ask: what would I say to a good friend in this situation?","Say that to yourself.","Remind yourself that struggling and making mistakes are part of being human.","Then decide the next step to improve."],
+example:"You lose your temper with your child and feel terrible. Instead of 'I'm a bad parent', you say, 'I had a hard moment. I'll apologise and try the pause next time.'",
+ev:"strong",evNote:"This is close to self-compassion, which Kristin Neff and others have studied extensively. Self-compassion is linked to less anxiety and depression and, contrary to what many fear, to more motivation to improve, not less.",
+drill:"Next time you criticise yourself, rewrite the sentence as you'd say it to a friend.",
+quiz:{q:"Does self-acceptance mean giving up on growth?",o:["Yes, you accept everything as it is","No, you accept yourself while still working to improve","Yes, but only for small things","No, it means being hard on yourself"],a:1,x:"Acceptance and growth go together. Research suggests self-compassion actually increases motivation."}},
+{id:26,stage:9,name:"Purpose and presence",line:"Anchor yourself in something bigger, and in this moment.",
+what:"Two more pillars. Purpose: when you're working towards something that matters beyond yourself, setbacks feel smaller. Presence: most suffering comes from replaying the past or fearing the future, so you bring your attention back to now.",
+steps:["Write one sentence on what you're working towards beyond yourself: your family, your students, your craft.","When a setback hits, ask: does this change my purpose, or only my path?","Several times a day, bring your attention to the present: your breath, your senses, the task in front of you.","When your mind drifts to the past or future, notice it and come back."],
+example:"A lesson goes badly and you start dreading tomorrow's class. You remind yourself your purpose is helping students learn, and focus on preparing one better example.",
+ev:"some",evNote:"Having a sense of purpose is linked to better wellbeing and resilience in many studies. Mindfulness training has decent evidence for reducing stress and anxiety. The audiobook's promise that these make you completely 'unshakable' is motivational, not something research shows.",
+drill:"Write your one-sentence purpose, and take three mindful breaths before your next task.",
+quiz:{q:"According to the audiobook, where does most emotional suffering come from?",o:["The present moment","Living in the past or the future","Other people","Physical pain"],a:1,x:"Replaying the past or fearing the future creates much of our distress. Presence brings you back to what's actually happening."}}
+];
+
+const EV_LABEL = {strong:"Strong evidence",some:"Some evidence",weak:"Thin evidence"};
+
+const FACTS = [
+{c:"The average person has over 34,000 emotional reactions a day.",f:false,x:"There's no study behind this number. It circulates online and is often wrongly credited to psychologist Robert Plutchik."},
+{c:"Naming a feeling ('I'm noticing anger') can reduce its intensity.",f:true,x:"Studies of 'affect labeling' by Matthew Lieberman's team found that putting feelings into words calmed the amygdala."},
+{c:"Your brain can't tell the difference between a real experience and a vividly imagined one.",f:false,x:"Imagining and doing use overlapping brain areas, which is why rehearsal helps. But the brain clearly tells them apart."},
+{c:"Bottling up emotions tends to make stress worse, not better.",f:true,x:"Research by James Gross found that suppression doesn't reduce the feeling and raises physical stress."},
+{c:"New habits take about 66 days on average to become automatic, with a wide range.",f:true,x:"Phillippa Lally's 2010 study found a median of 66 days, ranging from 18 to 254 days."},
+{c:"Practising emotional regulation measurably reshapes your brain within eight weeks.",f:false,x:"Early small studies suggested this, but a large, careful 2022 study found no measurable structural brain change after 8 weeks of mindfulness training."},
+{c:"Telling yourself 'I'm excited' before a stressful task can improve performance.",f:true,x:"Alison Wood Brooks (2014) found this beat trying to calm down, for speaking, maths and singing tasks."},
+{c:"Gradually facing a fear in small doses reduces it.",f:true,x:"Graded exposure is one of the best-proven treatments for fear and anxiety."},
+{c:"With 18 to 24 months of practice you reach automatic 'unconscious competence' in emotional mastery.",f:false,x:"No research gives a timeline like this. It's a motivational estimate."},
+{c:"Strong social support helps people recover from setbacks.",f:true,x:"Social support is one of the most consistent predictors of resilience in research."}
+];
+
+const WEEKS = [
+{n:"Week 1",t:"Notice",d:"Build awareness and start using your breath.",ids:[3,4,5,6]},
+{n:"Week 2",t:"Daily routine",d:"Set up your morning and evening routine and start tracking triggers.",ids:[7,8,12,1]},
+{n:"Week 3",t:"Rework",d:"Reframe, rehearse and start small exposures.",ids:[9,13,14,19]},
+{n:"Week 4",t:"Pressure and people",d:"Use your skills under pressure and with others.",ids:[17,16,22,24]}
+];
+
+const LEVELS = [
+{n:"Spark",x:0},{n:"Steady",x:120},{n:"Grounded",x:300},{n:"Resilient",x:550},{n:"Strong",x:850},{n:"Unshakable",x:1200}
+];
+
+const XP = {read:10,quiz:15,practice:30,fact:10};
+const KEY = "emotional-strength-learn-v1";
+
+let S = {read:{},quiz:{},practice:{},facts:{},current:0,view:"techniques"};
+
+function load(){
+  try{ const raw = localStorage.getItem(KEY); if(raw){ S = Object.assign(S, JSON.parse(raw)); } }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+}
+
+function today(){
+  const d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function practiceCount(){ return Object.values(S.practice).reduce((a,v)=>a+v.length,0); }
+function practisedIds(){ const s=new Set(); Object.values(S.practice).forEach(v=>v.forEach(i=>s.add(i))); return s; }
+function quizRight(){ return Object.values(S.quiz).filter(v=>v==="right").length; }
+function factsRight(){ return Object.values(S.facts).filter(v=>v==="right").length; }
+function readCount(){ return Object.keys(S.read).length; }
+function totalXP(){
+  return readCount()*XP.read + quizRight()*XP.quiz + practiceCount()*XP.practice + factsRight()*XP.fact;
+}
+function levelIndex(xp){ let i=0; LEVELS.forEach((l,k)=>{ if(xp>=l.x) i=k; }); return i; }
+function streak(){
+  const days = new Set(Object.keys(S.practice).filter(k=>S.practice[k].length));
+  let n=0; const d=new Date();
+  if(!days.has(today())) d.setDate(d.getDate()-1); // streak still alive if you practised yesterday
+  for(;;){
+    const k = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    if(days.has(k)){ n++; d.setDate(d.getDate()-1); } else break;
+  }
+  return n;
+}
+
+function toast(msg, lv){
+  const el = document.createElement("div");
+  el.className = "toast"+(lv?" lv":"");
+  el.textContent = msg;
+  document.getElementById("toasts").appendChild(el);
+  setTimeout(()=>el.remove(), lv?3200:1800);
+}
+
+function gain(fn, msg){
+  const before = levelIndex(totalXP());
+  fn();
+  save();
+  const after = levelIndex(totalXP());
+  if(msg) toast(msg);
+  if(after>before){ toast("Level up: "+LEVELS[after].n, true); burst(6); }
+  else burst(1);
+  renderAll();
+}
+
+/* ---------- Rendering ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderStats(){
+  const xp = totalXP(), li = levelIndex(xp), cur = LEVELS[li], nxt = LEVELS[li+1];
+  document.getElementById("lvlName").textContent = cur.n;
+  document.getElementById("lvlNum").textContent = "Level "+(li+1);
+  document.getElementById("xpNow").textContent = xp;
+  document.getElementById("xpNext").textContent = nxt ? (nxt.x-xp)+" to "+nxt.n : "Top level";
+  const pct = nxt ? ((xp-cur.x)/(nxt.x-cur.x))*100 : 100;
+  document.getElementById("xpBar").style.width = Math.max(2,pct)+"%";
+  document.getElementById("sRead").textContent = readCount();
+  document.getElementById("sQuiz").textContent = quizRight();
+  document.getElementById("sStreak").textContent = streak();
+}
+
+function renderMap(){
+  const prac = practisedIds();
+  let h = `<button class="intro-btn" type="button" data-go="0" ${S.current===0?'aria-current="true"':''}>Start here: the big idea</button>`;
+  STAGES.forEach((st,si)=>{
+    const items = T.filter(t=>t.stage===si);
+    const done = items.filter(t=>S.read[t.id]&&S.quiz[t.id]==="right").length;
+    h += `<div class="stage"><div class="stage-h"><span>${st}</span><span>${done}/${items.length}</span></div>`;
+    items.forEach(t=>{
+      h += `<button class="tbtn" type="button" data-go="${t.id}" ${S.current===t.id?'aria-current="true"':''}>
+        <span class="tnum">${t.id}</span><span>${esc(t.name)}</span>
+        <span class="pips" aria-label="${S.read[t.id]?'read':'unread'}, ${S.quiz[t.id]==='right'?'quiz passed':'quiz open'}, ${prac.has(t.id)?'practised':'not practised'}">
+          <i class="pip ${S.read[t.id]?'r':''}"></i><i class="pip ${S.quiz[t.id]==='right'?'q':''}"></i><i class="pip ${prac.has(t.id)?'p':''}"></i>
+        </span></button>`;
+    });
+    h += `</div>`;
+  });
+  h += `<div class="legend"><span><i class="pip r"></i>Read</span><span><i class="pip q"></i>Quiz passed</span><span><i class="pip p"></i>Practised</span></div>`;
+  document.getElementById("map").innerHTML = h;
+}
+
+function renderIntro(){
+  return `<div class="pane-top"><span class="chip">Chapters 1–5</span></div>
+  <h2>The big idea</h2>
+  <p class="lede">Emotional strength isn't feeling nothing. It's feeling everything and still choosing how you respond, and like any skill it can be trained.</p>
+  <div class="sec"><h3>How the audiobook says emotions take over</h3>
+  <ol><li>A trigger sets off the amygdala, your brain's alarm system, and stress hormones flood your body.</li>
+  <li>Your thinking brain, which plans and controls impulses, works less well while the alarm is on. That's when you say things you regret.</li>
+  <li>Each time you react the same way, the reaction gets more automatic. The good news: the same is true of new, calmer responses.</li></ol></div>
+  <div class="sec"><h3>The four pillars</h3>
+  <p><b>Awareness:</b> notice feelings early. <b>Regulation:</b> turn their intensity up or down. <b>Resilience:</b> recover quickly from setbacks. <b>Relationships:</b> read and respond to other people's emotions. The techniques below build all four.</p></div>
+  <div class="sec"><h3>An honest note before you start</h3>
+  <div class="evidence">The core ideas are well supported: emotions can be regulated, naming feelings and reframing help, and practice changes habits. But the audiobook wraps them in numbers with no source, like "34,000 emotional reactions a day", "99% of people" and "unconscious competence in 18 to 24 months". Each technique below has a note on what the evidence actually says. If you're dealing with trauma or with emotions that feel unmanageable, a therapist is the right partner for this work.</div></div>
+  <div class="sec"><h3>How to play</h3>
+  <p>Read a technique (+${XP.read} XP), pass its quiz (+${XP.quiz} XP), and log a real practice (+${XP.practice} XP, once per technique per day). Practising on consecutive days builds your streak. The "Fact or hype" tab tests whether you can tell evidence from hype.</p></div>
+  <div class="actions"><button class="btn primary" type="button" data-go="1">Begin with technique 1</button></div>`;
+}
+
+function renderTech(t){
+  const prac = (S.practice[today()]||[]).includes(t.id);
+  const qa = S.quiz[t.id];
+  const qState = S["_qpick_"+t.id];
+  let opts = t.quiz.o.map((o,i)=>{
+    let cls = "";
+    if(qa==="right" && i===t.quiz.a) cls="right";
+    else if(qState!==undefined && qState===i && i!==t.quiz.a) cls="wrong";
+    const dis = qa==="right" ? "disabled" : "";
+    return `<button class="opt ${cls}" type="button" data-ans="${i}" ${dis}>${esc(o)}</button>`;
+  }).join("");
+  let explain = "";
+  if(qa==="right") explain = `<div class="explain"><b>Correct.</b> ${esc(t.quiz.x)}</div>`;
+  else if(qState!==undefined) explain = `<div class="explain"><b>Not quite.</b> Reread the steps above and try another answer.</div>`;
+  const prev = t.id>1 ? t.id-1 : 0, next = t.id<T.length ? t.id+1 : null;
+  return `<div class="pane-top"><span class="chip">${STAGES[t.stage]}</span><span class="chip ev ${t.ev}">${EV_LABEL[t.ev]}</span></div>
+  <h2><span class="bignum">${t.id}.</span>${esc(t.name)}</h2>
+  <p class="lede">${esc(t.line)}</p>
+  <div class="sec"><h3>What it is</h3><p>${esc(t.what)}</p></div>
+  <div class="sec"><h3>How to do it</h3><ol>${t.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join("")}</ol></div>
+  <div class="sec"><h3>Example</h3><p class="example">${esc(t.example)}</p></div>
+  <div class="sec"><h3>What the evidence says</h3><p class="evidence">${esc(t.evNote)}</p></div>
+  <div class="sec"><h3>Today's drill</h3><p class="drill"><b>→</b><span>${esc(t.drill)}</span></p></div>
+  <div class="quiz"><h3 class="kicker" style="font-size:12px">Check yourself · +${XP.quiz} XP</h3>
+    <p class="q">${esc(t.quiz.q)}</p><div class="opts">${opts}</div>${explain}</div>
+  <div class="actions">
+    <button class="btn" type="button" id="readBtn" ${S.read[t.id]?"disabled":""}>${S.read[t.id]?"Read ✓":"Mark as read"}<span class="xp">${S.read[t.id]?"":"+"+XP.read}</span></button>
+    <button class="btn primary" type="button" id="pracBtn" ${prac?"disabled":""}>${prac?"Practised today ✓":"I practised this today"}<span class="xp">${prac?"":"+"+XP.practice}</span></button>
+    <span class="spacer"></span>
+    <button class="btn" type="button" data-go="${prev}">← ${prev?prev:"Intro"}</button>
+    ${next?`<button class="btn" type="button" data-go="${next}">${next} →</button>`:""}
+  </div>`;
+}
+
+function renderPane(){
+  const pane = document.getElementById("pane");
+  pane.innerHTML = S.current===0 ? renderIntro() : renderTech(T[S.current-1]);
+  if(S.current>0){
+    const t = T[S.current-1];
+    pane.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
+      const i = +b.dataset.ans;
+      if(i===t.quiz.a){ delete S["_qpick_"+t.id]; gain(()=>{ S.quiz[t.id]="right"; }, "+"+XP.quiz+" XP · quiz passed"); }
+      else { S["_qpick_"+t.id]=i; save(); renderPane(); }
+    }));
+    const rb = document.getElementById("readBtn");
+    rb && rb.addEventListener("click",()=>gain(()=>{ S.read[t.id]=1; }, "+"+XP.read+" XP · read"));
+    const pb = document.getElementById("pracBtn");
+    pb && pb.addEventListener("click",()=>gain(()=>{ const d=today(); S.practice[d]=(S.practice[d]||[]).concat(t.id); }, "+"+XP.practice+" XP · practice logged"));
+  }
+}
+
+function renderFacts(){
+  document.getElementById("fhList").innerHTML = FACTS.map((f,i)=>{
+    const st = S.facts[i];
+    const pick = S["_fpick_"+i];
+    let body;
+    if(st){
+      const right = st==="right";
+      body = `<p class="verdict"><b>${right?"Correct":"Not quite"} — it's ${f.f?"fact":"hype"}.</b> ${esc(f.x)}</p>`;
+    } else {
+      body = `<div class="row"><button class="btn" type="button" data-f="${i}" data-v="1">Fact</button><button class="btn" type="button" data-f="${i}" data-v="0">Hype</button></div>`;
+    }
+    return `<div class="claim ${st?(st==="right"?"done-right":"done-wrong"):""}"><span class="kicker" style="font-size:11px">Claim ${i+1}</span><p class="c">${esc(f.c)}</p>${body}</div>`;
+  }).join("");
+  document.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",()=>{
+    const i=+b.dataset.f, v=b.dataset.v==="1", ok = v===FACTS[i].f;
+    if(ok) gain(()=>{ S.facts[i]="right"; }, "+"+XP.fact+" XP · good call");
+    else { S.facts[i]="wrong"; save(); renderAll(); }
+  }));
+}
+
+function renderWeeks(){
+  const prac = practisedIds();
+  document.getElementById("weeks").innerHTML = WEEKS.map(w=>`<div class="week"><span class="wk">${w.n}</span><h3>${w.t}</h3><p>${w.d}</p><ul>${
+    w.ids.map(id=>`<li><button type="button" data-open="${id}"><span class="tick ${prac.has(id)?"on":""}">${prac.has(id)?"✓":""}</span><span>${id}. ${esc(T[id-1].name)}</span></button></li>`).join("")
+  }</ul></div>`).join("");
+  document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{ S.current=+b.dataset.open; setView("techniques"); renderAll(); window.scrollTo({top:0,behavior:"smooth"}); }));
+}
+
+function renderBadges(){
+  const prac = practisedIds(), st = streak();
+  const B = [
+    {i:"1",n:"First step",d:"Read your first technique",on:readCount()>=1},
+    {i:"½",n:"Halfway",d:"Read 13 techniques",on:readCount()>=13},
+    {i:"26",n:"Whole book",d:"Read all 26 techniques",on:readCount()>=26},
+    {i:"?",n:"Sharp mind",d:"Pass all 26 quizzes",on:quizRight()>=26},
+    {i:"!",n:"Hype detector",d:"Call all 10 fact-or-hype claims correctly",on:factsRight()>=10},
+    {i:"5",n:"Practitioner",d:"Log 5 practices",on:practiceCount()>=5},
+    {i:"~",n:"Breath first",d:"Practise conscious breathing and pause-and-breathe",on:prac.has(5)&&prac.has(6)},
+    {i:"3",n:"Three strong days",d:"Practise 3 days in a row",on:st>=3},
+    {i:"7",n:"Steady week",d:"Practise 7 days in a row",on:st>=7},
+    {i:"30",n:"The path",d:"Practise every technique in the 4-week plan",on:WEEKS.every(w=>w.ids.every(id=>prac.has(id)))}
+  ];
+  document.getElementById("badges").innerHTML = B.map(b=>`<div class="badge ${b.on?"on":""}"><div class="ic">${b.i}</div><b>${b.n}</b><span>${b.d}</span></div>`).join("");
+  const days = Object.keys(S.practice).filter(k=>S.practice[k].length).sort().reverse();
+  document.getElementById("logTable").innerHTML = days.length
+    ? `<table><thead><tr><th>Date</th><th>Practised</th></tr></thead><tbody>${days.map(d=>`<tr><td>${d}</td><td>${S.practice[d].map(id=>esc(T[id-1].name)).join(", ")}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="muted">No practices logged yet. Open any technique, do its drill, then press "I practised this today".</p>`;
+}
+
+function renderAll(){ renderStats(); renderMap(); renderPane(); renderFacts(); renderWeeks(); renderBadges(); }
+
+function setView(v){
+  S.view = v; save();
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.view===v?"true":"false"));
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id==="view-"+v));
+  try{ if(location.hash!=="#"+v) history.replaceState(null,"","#"+v); }catch(e){}
+}
+
+document.addEventListener("click", e=>{
+  const g = e.target.closest("[data-go]");
+  if(g){ S.current=+g.dataset.go; save(); renderMap(); renderPane();
+    if(window.innerWidth<=860) document.getElementById("pane").scrollIntoView({behavior:"smooth",block:"start"});
+    else document.getElementById("pane").scrollIntoView({behavior:"smooth",block:"nearest"}); }
+});
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>setView(t.dataset.view)));
+let resetArmed=false;
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  const note=document.getElementById("resetNote");
+  if(!resetArmed){ resetArmed=true; note.textContent=" Press again to confirm. This clears all XP, quizzes and your log."; return; }
+  S={read:{},quiz:{},practice:{},facts:{},current:0,view:"badges"}; save(); resetArmed=false; note.textContent=" Progress cleared."; renderAll();
+});
+window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(["techniques","fact-or-hype","path","badges"].includes(h)) setView(h); });
+
+/* ---------- Pond: ripples get rarer and softer as you level up ---------- */
+const cv = document.getElementById("pond"), cx = cv.getContext("2d");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let ripples = [], W=0, H=0, last=0;
+function size(){ const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; W=r.width; H=r.height; cv.width=W*d; cv.height=H*d; cx.setTransform(d,0,0,d,0,0); }
+function addRipple(x,y,strong){ ripples.push({x:x??Math.random()*W, y:y??Math.random()*H, r:0, a:strong?0.55:0.28, s:strong?1.6:0.7+Math.random()*0.5}); }
+function burst(n){ for(let i=0;i<n;i++) addRipple(null,null,true); if(reduce) drawStatic(); }
+function calmness(){ return levelIndex(totalXP())/(LEVELS.length-1); }
+function drawBase(){
+  const g = cx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#122a31"); g.addColorStop(1,"#0e1a1f");
+  cx.fillStyle=g; cx.fillRect(0,0,W,H);
+  // lantern reflection
+  const rg = cx.createRadialGradient(W*0.82,H*0.55,0,W*0.82,H*0.55,Math.max(W,H)*0.45);
+  rg.addColorStop(0,"rgba(230,180,101,0.16)"); rg.addColorStop(1,"rgba(230,180,101,0)");
+  cx.fillStyle=rg; cx.fillRect(0,0,W,H);
+}
+function drawStatic(){
+  drawBase();
+  cx.strokeStyle="rgba(114,198,185,0.18)"; cx.lineWidth=1;
+  const n = Math.round(6*(1-calmness()))+1;
+  for(let i=0;i<n;i++){ cx.beginPath(); cx.ellipse(W*(0.15+0.12*i),H*0.7,30+i*14,(30+i*14)*0.32,0,0,Math.PI*2); cx.stroke(); }
+}
+function frame(t){
+  const dt = Math.min(50,t-last); last=t;
+  const c = calmness();
+  const rate = 0.0022*(1-c)+0.00025; // ripples per ms
+  if(Math.random()<rate*dt) addRipple();
+  drawBase();
+  ripples.forEach(p=>{
+    p.r += p.s*dt*0.03; p.a -= dt*0.00012*(1+c);
+    if(p.a<=0) return;
+    for(let k=0;k<3;k++){
+      const rr = p.r - k*10; if(rr<=0) continue;
+      cx.beginPath(); cx.ellipse(p.x,p.y,rr,rr*0.32,0,0,Math.PI*2);
+      cx.strokeStyle=`rgba(114,198,185,${Math.max(0,p.a-k*0.08)})`; cx.lineWidth=1.2; cx.stroke();
+    }
+  });
+  ripples = ripples.filter(p=>p.a>0);
+  requestAnimationFrame(frame);
+}
+cv.parentElement.addEventListener("pointerdown",e=>{
+  if(e.target.closest(".stats")) return;
+  const r=cv.getBoundingClientRect(); addRipple(e.clientX-r.left,e.clientY-r.top,true); if(reduce) drawStatic();
+});
+window.addEventListener("resize",()=>{ size(); if(reduce) drawStatic(); });
+
+/* ---------- Boot ---------- */
+function start(data){
+  load();
+  if(data && data.state) S = Object.assign(S, data.state);
+  const h = location.hash.slice(1);
+  if(["techniques","fact-or-hype","path","badges"].includes(h)) S.view=h;
+  setView(S.view||"techniques");
+  renderAll();
+  size();
+  if(reduce) drawStatic(); else { for(let i=0;i<4;i++) addRipple(); requestAnimationFrame(t=>{last=t;frame(t);}); }
+}
+try{ window.claude?.hot?.snapshot?.(()=>({state:S})); }catch(e){}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
 <script src="../../assets/topic-nav.js" data-section="learn"></script>
 </body>
 </html>
