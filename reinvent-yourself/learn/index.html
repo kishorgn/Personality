@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reinvent Yourself · Learn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: a still pond at dusk. The header pond gets calmer as your XP grows; below it, a stage map on the left and a reading pane on the right. */
+  --bg:#0e1a1f;
+  --surface:#15262c;
+  --surface-2:#1c3138;
+  --ink:#e7eff0;
+  --muted:#93aab0;
+  --line:#2a434b;
+  --accent:#e6b465;      /* lantern amber */
+  --calm:#e88f7a;        /* still-water teal */
+  --good:#7fcf8f;
+  --warn:#e6b465;
+  --bad:#e58a7f;
+  --display:"Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Header / pond */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+#pond{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-inner{position:relative;max-width:1180px;margin:0 auto;padding:28px 20px 22px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);font-weight:600}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,6vw,68px);line-height:1;margin:6px 0 8px;text-wrap:balance}
+h1 em{color:var(--accent)}
+.sub{color:var(--muted);max-width:58ch;margin:0}
+.stats{display:grid;gap:10px;min-width:260px;background:rgba(14,26,31,.72);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.lvl{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.lvl-name{font-family:var(--display);font-size:28px;line-height:1}
+.lvl-num{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--calm),var(--accent));border-radius:99px;transition:width .6s ease}
+.stat-row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat-row b{color:var(--ink);font-weight:600}
+
+/* Tabs */
+.tabs{max-width:1180px;margin:0 auto;padding:14px 20px 0;display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:transparent;border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:99px;cursor:pointer;font-size:14px;font-weight:500}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]:hover{color:var(--bg)}
+
+main{max-width:1180px;margin:0 auto;padding:18px 20px 60px}
+.view{display:none}
+.view.on{display:block}
+
+/* Techniques view */
+.tech-grid{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}
+.map{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.map .intro-btn{width:100%;text-align:left;background:transparent;border:0;color:var(--calm);padding:8px 10px;border-radius:8px;cursor:pointer;font-weight:600;font-size:14px}
+.map .intro-btn[aria-current="true"]{background:var(--surface-2)}
+.stage{padding:8px 4px 4px}
+.stage-h{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:0 8px 4px;display:flex;justify-content:space-between}
+.tbtn{width:100%;display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;text-align:left;background:transparent;border:0;color:var(--ink);padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+.tbtn:hover{background:var(--surface-2)}
+.tbtn[aria-current="true"]{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent)}
+.tnum{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;text-align:right}
+.pips{display:flex;gap:3px}
+.pip{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.pip.r{background:var(--calm)}
+.pip.q{background:var(--accent)}
+.pip.p{background:var(--good)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:10px 8px 4px;border-top:1px solid var(--line);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:5px}
+
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px clamp(18px,3vw,34px) 30px;min-width:0}
+.pane-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font-weight:500}
+.ev{font-weight:600}
+.ev.strong{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
+.ev.some{color:var(--calm);border-color:color-mix(in srgb,var(--calm) 45%,transparent)}
+.ev.weak{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,4.4vw,48px);line-height:1.05;margin:8px 0 6px;text-wrap:balance}
+.bignum{color:var(--accent);font-style:italic;margin-right:.2em}
+.lede{font-size:19px;color:var(--ink);max-width:62ch;margin:0 0 18px}
+.sec{max-width:68ch;margin:22px 0 0}
+.sec h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);margin:0 0 6px;font-weight:700}
+.sec p{margin:0}
+.sec ol{margin:0;padding-left:0;list-style:none;counter-reset:s;display:grid;gap:8px}
+.sec ol li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:6px}
+.sec ol li::before{content:counter(s);font-family:var(--display);font-size:22px;color:var(--accent);line-height:1.2}
+.example{background:var(--surface-2);border-left:3px solid var(--calm);padding:12px 14px;border-radius:0 10px 10px 0}
+.evidence{background:var(--surface-2);padding:12px 14px;border-radius:10px;border:1px solid var(--line)}
+.drill{display:flex;gap:10px;align-items:flex-start}
+.drill b{color:var(--accent)}
+
+.quiz{margin-top:26px;max-width:68ch;border:1px solid var(--line);border-radius:12px;padding:16px}
+.quiz h3{margin:0 0 4px}
+.quiz .q{font-weight:600;margin:0 0 10px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:15px}
+.opt:hover:not([disabled]){border-color:var(--calm)}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.opt[disabled]{cursor:default}
+.explain{margin-top:10px;font-size:15px;color:var(--muted)}
+.explain b{color:var(--ink)}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:600;font-size:14px}
+.btn:hover:not([disabled]){border-color:var(--calm)}
+.btn.primary{background:var(--accent);color:#1a1408;border-color:var(--accent)}
+.btn.primary:hover:not([disabled]){filter:brightness(1.07)}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn .xp{font-weight:500;opacity:.8;margin-left:4px}
+.spacer{flex:1}
+
+/* Fact or hype */
+.fh-head{max-width:68ch}
+.fh-list{display:grid;gap:12px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.claim{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.claim.done-right{border-color:color-mix(in srgb,var(--good) 55%,var(--line))}
+.claim.done-wrong{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.claim p.c{font-family:var(--display);font-size:22px;line-height:1.25;margin:0}
+.claim .row{display:flex;gap:8px}
+.claim .row .btn{flex:1}
+.verdict{font-size:14px;color:var(--muted)}
+.verdict b{color:var(--ink)}
+
+/* Path */
+.weeks{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));margin-top:16px}
+.week{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.week h3{font-family:var(--display);font-weight:400;font-size:26px;margin:0}
+.week .wk{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);font-weight:700}
+.week p{color:var(--muted);font-size:14px;margin:6px 0 10px}
+.week ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.week li button{width:100%;display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 10px;cursor:pointer;text-align:left;font-size:14px}
+.week li button:hover{border-color:var(--calm)}
+.tick{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);flex:none;display:grid;place-items:center;font-size:10px}
+.tick.on{background:var(--good);border-color:var(--good);color:#0e1a1f}
+
+/* Badges & log */
+.badges{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin-top:16px}
+.badge{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:6px;opacity:.5}
+.badge.on{opacity:1;border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.badge .ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:22px;background:var(--surface-2);color:var(--muted)}
+.badge.on .ic{background:var(--accent);color:#1a1408}
+.badge b{font-size:15px}
+.badge span{font-size:13px;color:var(--muted)}
+.log{margin-top:26px;max-width:68ch}
+.log h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);margin:0 0 8px}
+.log table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.log td,.log th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.log th{color:var(--muted);font-weight:500}
+.muted{color:var(--muted)}
+.reset{margin-top:18px}
+
+.section-h{font-family:var(--display);font-weight:400;font-size:clamp(32px,4vw,44px);margin:4px 0 6px}
+
+/* Toast */
+.toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:20}
+.toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-weight:600;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:pop .25s ease}
+.toast.lv{background:var(--accent);color:#1a1408}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+
+@media (max-width:860px){
+  .tech-grid{grid-template-columns:1fr}
+  .map{position:static;max-height:none}
+  .hero-inner{grid-template-columns:1fr}
+  .stats{min-width:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .bar>i{transition:none}
+  .toast{animation:none}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <canvas id="pond" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <div>
+      <div class="kicker">25 techniques · a 30-day plan</div>
+      <h1>Reinvent <em>Yourself</em></h1>
+      <p class="sub">These 25 techniques from <i>How to Reinvent Yourself in 30 Days</i>, written out in full with an honest note on the evidence for each. Reading earns a little XP. Practising earns the most. The water above gets stiller as you level up.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="lvl"><span class="lvl-name" id="lvlName">Caterpillar</span><span class="lvl-num" id="lvlNum">Level 1</span></div>
+      <div class="bar"><i id="xpBar"></i></div>
+      <div class="stat-row"><span><b id="xpNow">0</b> XP</span><span id="xpNext">120 to Chrysalis</span></div>
+      <div class="stat-row"><span>Read <b id="sRead">0</b>/25</span><span>Quiz <b id="sQuiz">0</b>/25</span><span>Streak <b id="sStreak">0</b>d</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab" role="tab" id="tab-techniques" data-view="techniques" aria-selected="true">Techniques</button>
+  <button class="tab" role="tab" id="tab-fact-or-hype" data-view="fact-or-hype" aria-selected="false">Fact or hype</button>
+  <button class="tab" role="tab" id="tab-path" data-view="path" aria-selected="false">30-day path</button>
+  <button class="tab" role="tab" id="tab-badges" data-view="badges" aria-selected="false">Badges &amp; log</button>
+</nav>
+
+<main>
+  <section class="view on" id="view-techniques">
+    <div class="tech-grid">
+      <aside class="map" id="map" aria-label="Technique map"></aside>
+      <article class="pane" id="pane"></article>
+    </div>
+  </section>
+
+  <section class="view" id="view-fact-or-hype">
+    <div class="fh-head">
+      <div class="kicker">Mini-game · +10 XP each</div>
+      <h2 class="section-h">Fact or hype?</h2>
+      <p class="muted">The audiobook mixes solid research with confident claims that don't hold up. Each card below is a claim it makes, or one close to it. Decide which is which.</p>
+    </div>
+    <div class="fh-list" id="fhList"></div>
+  </section>
+
+  <section class="view" id="view-path">
+    <div class="fh-head">
+      <div class="kicker">From the final chapters</div>
+      <h2 class="section-h">The 30-day path</h2>
+      <p class="muted">The audiobook's day-by-day 30-day plan, mapped to the techniques. A tick appears once you've logged a practice of that technique. Tap one to open it.</p>
+    </div>
+    <div class="weeks" id="weeks"></div>
+  </section>
+
+  <section class="view" id="view-badges">
+    <div class="fh-head">
+      <div class="kicker">Progress</div>
+      <h2 class="section-h">Badges</h2>
+    </div>
+    <div class="badges" id="badges"></div>
+    <div class="log">
+      <h3>Practice log</h3>
+      <div id="logTable"></div>
+      <button class="btn reset" id="resetBtn" type="button">Reset all progress</button>
+      <span class="muted" id="resetNote"></span>
+    </div>
+  </section>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+const STAGES = ["Dissolve","Excavate","Design","Begin","Morning","People","Environment","Tiny wins","Resistance","Body and time","Reckoning"];
+
+const ALSO = {name:"Rewire Your Brain", href:"../../rewire-your-brain/learn/index.html"};
+
+const T = [
+{id:1,stage:0,name:"Let the old self dissolve",line:"Feeling lost can be the start of change, not a sign that something is broken.",
+what:"The audiobook says an identity crisis isn't something to fix as fast as possible. Growth often comes after a period when the old sense of self no longer fits and the new one hasn't arrived. The danger is rushing back to the familiar just because the in-between feels so uncomfortable.",
+steps:["Notice if you're in an 'in-between' period: things that used to matter feel hollow, and you're not sure what's next.","Name it: 'I'm between an old version of me and a new one.'","Resist rebuilding the old routine just because it's familiar.","Ask: what is this discomfort telling me is no longer working?"],
+example:"After a promotion you'd chased for years, you feel strangely empty. Instead of chasing the next title straight away, you take a few weeks to ask what you actually want.",
+ev:"some",evNote:"Erik Erikson did describe identity developing through a series of 'crises', meaning turning points, and later research on life transitions supports the idea that unsettled periods can lead to growth. The famous image is slightly off: inside the chrysalis, much of the caterpillar breaks down, but some structures, called imaginal discs, survive and build the butterfly. Even in nature, not everything dissolves. If feeling lost comes with persistent low mood, talk to a professional.",
+drill:"Write one sentence describing what no longer fits in your life.",
+quiz:{q:"What does the audiobook say is the most dangerous move during an identity crisis?",o:["Feeling uncomfortable","Rushing back to the familiar to escape the discomfort","Talking about it","Asking questions"],a:1,x:"Rebuilding the old structure just because it's known cuts the process off before something new can emerge."}},
+{id:2,stage:1,name:"Excavate the old map",line:"Write down the beliefs about life you absorbed as a child, so you can examine them.",
+what:"Everyone navigates by a mental map drawn mostly in childhood: what people like you can have, what happens if you want too much, what earns love. Because it was absorbed early, it feels like reality. Days 1 to 7 are for pulling it into the light by writing it down.",
+steps:["Ask: what did I absorb about what people like me get to have?","Ask: what was the unspoken ceiling in the home I grew up in?","Ask: what did the adults around me model about money, ambition and hard work?","Ask: what got me warmth and attention, and what got me coldness?","Write the answers down, on paper or typed. Don't keep them in your head."],
+example:"You write: 'In our house, people who wanted more were called greedy.' Seeing it written, you notice you still feel guilty every time you ask for a raise.",
+ev:"some",evNote:"Identifying deep beliefs formed early in life is a core part of cognitive therapy and schema therapy, both of which have good evidence. Writing about personal experiences, as in James Pennebaker's expressive writing research, also has modest benefits. Doing it alone has limits: if painful memories come up, a therapist can help.",
+drill:"Answer one of the five questions in writing today.",
+quiz:{q:"Why does the audiobook insist you write the beliefs down?",o:["To show other people","Because inside your head they feel like facts, but on paper you can examine them","To remember them forever","Writing is required by the method"],a:1,x:"Putting beliefs outside your head lets you see them as opinions formed long ago, not as truth."}},
+{id:3,stage:1,name:"Become the cartographer",line:"See where a belief came from, and it loses its authority over you.",
+what:"You don't burn the old map by forgetting it or covering it with affirmations. You look at it so clearly that you can say: 'I see where this came from, and it doesn't define what's possible for me now.' The goal is not to erase the belief but to stop identifying with it.",
+steps:["Pick one belief from your list.","Write where it came from: which people, which experiences, which circumstances.","Write: 'This made sense for a child in that situation.'","Write: 'Is this still true for me now? What would I believe if I were deciding fresh today?'"],
+example:"'I'm bad at maths' came from one harsh teacher in year six. You notice you've done your own taxes for ten years. The belief starts to look like an old opinion, not a fact.",
+ev:"some",evNote:"Stepping back from a thought instead of treating it as truth is called 'cognitive defusion' in acceptance and commitment therapy (ACT), which has a good evidence base. The audiobook's claim that this is 'neuroscience' is a stretch; it's well-supported psychology.",
+drill:"Take one belief and write where it came from in two or three sentences.",
+quiz:{q:"What is the goal of 'burning the old map', according to the audiobook?",o:["Erasing the belief completely","Covering it with positive affirmations","Seeing it so clearly it loses its authority","Ignoring it"],a:2,x:"The aim is de-identification: you're the cartographer, not the map."}},
+{id:4,stage:1,name:"Check your story about change",line:"Notice whether you believe you can grow, and gently challenge a fixed view.",
+what:"The story you hold about your ability to change affects how hard you try and how you recover from failure. If you believe you're 'just this way', you'll notice evidence that confirms it and miss evidence against it.",
+steps:["Notice phrases like 'I'm just not a ___ person' or 'I've always been like this'.","Add 'yet': 'I'm not consistent with exercise, yet.'","Recall one thing you once couldn't do and now can.","When you fail, ask 'what can I learn?' instead of 'what does this prove about me?'"],
+example:"You think, 'I'm just not a morning person.' You remember you got up at 6 for months when you had a new baby. It's a skill you've used before, not a fixed trait.",
+ev:"some",evNote:"Carol Dweck's mindset idea is useful, but the audiobook oversells it as 'approaching settled science'. Large studies, including a 2019 national US trial, found real but small effects, mostly for struggling students, and some meta-analyses found weak effects overall. Treat it as a helpful reframe, not a powerful intervention by itself.",
+drill:"Write one 'I'm just not…' sentence and add 'yet' to it.",
+quiz:{q:"What do large studies say about growth mindset interventions?",o:["They transform everyone dramatically","They have real but generally small effects","They make things worse","They've never been tested"],a:1,x:"Effects exist but are modest, larger for people who are struggling."}},
+{id:5,stage:2,name:"Identity portrait",line:"Describe the person you're becoming on an ordinary Tuesday, in specific detail.",
+what:"Most people answer 'what do I want to have?' or 'what do I want to do?'. The audiobook says the question that drives lasting change is 'who do I want to become?'. Vague answers like 'my best self' can't guide you, so you write a detailed portrait. Days 8 to 10 are for this.",
+steps:["Describe how this person wakes up and spends their first hour on an ordinary day.","How do they handle a difficult conversation? What do they do when afraid?","How do they relate to money? What is their inner life like?","What are they no longer available for? What won't they compromise on?","Make it about your own values, not someone else's ideal life."],
+example:"'On a Tuesday she wakes at 6:30, reads for 15 minutes, and says no to meetings without an agenda. When she's afraid, she names it and acts anyway.'",
+ev:"some",evNote:"A similar exercise, writing about your 'best possible self', has been tested in many studies since Laura King's 2001 work, and reliably increases optimism and wellbeing, at least in the short term. Making the picture concrete fits research on goal-setting. Be aware that pure fantasy without planning can reduce effort, which is why the later steps matter.",
+drill:"Write five sentences describing your future self's ordinary Tuesday morning.",
+quiz:{q:"Which question does the audiobook say drives lasting change?",o:["What do I want to have?","What do I want to do?","Who do I want to become?","What will others think?"],a:2,x:"Having and doing are outcomes. Identity drives the behaviour that produces them."}},
+{id:6,stage:2,name:"Votes for the new identity",line:"Every action is a vote for who you're becoming.",also:"Evidence-first identity (technique 17)",
+what:"If you try to write a book while seeing yourself as someone who never finishes, you're fighting your own self-image. Each action that fits the new identity is a vote for it, and each one that doesn't is a vote for the old one. Identity is built from evidence, one action at a time.",
+steps:["Pick one identity from your portrait: 'I'm a writer', 'I'm someone who moves daily.'","Each day, do one small action that person would do.","After it, note: 'That's a vote for ___.'","Don't panic about a vote for the old identity. Just cast the next vote."],
+example:"You want to be a writer. Today you write 100 words and note: 'One vote for writer.' The question shifts from 'should I write today?' to 'what will I write?'.",
+ev:"some",evNote:"This idea comes from James Clear's Atomic Habits. It fits self-perception theory, the finding that we partly infer who we are from what we do, but the audiobook's claim that it's 'confirmed by decades of research' is overstated. The evidence-first approach, letting the identity follow real actions, is the safer version.",
+drill:"Cast one vote today and write down which identity it was for.",
+quiz:{q:"What builds an identity, according to this technique?",o:["Deciding it once","Repeated actions that act as evidence","Telling other people","Visualising it"],a:1,x:"Identity is built from evidence, and evidence accumulates one action at a time."}},
+{id:7,stage:2,name:"Feeling follows wiring",line:"You won't feel like the new person until after you've acted like them many times.",also:"Repetition rewires (technique 2)",
+what:"People quit because new behaviours still feel artificial after two weeks. That's expected: the new path is thin and the old one is a smooth trail. Every repetition counts, even reluctant, tiny ones. The feeling of 'this is me' comes after the repetitions, never before.",
+steps:["Expect the new behaviour to feel awkward for weeks.","On bad days, do a small version: 5 minutes instead of 30, one paragraph instead of a chapter.","Count it. Reluctant action builds the path too.","Don't wait to feel ready before acting."],
+example:"Three weeks into speaking up in meetings, it still feels fake. You keep doing it. In week six you realise you spoke up without thinking twice.",
+ev:"some",evNote:"Hebb's principle ('neurons that fire together wire together') is well supported, and habit research shows repetition in a consistent context builds automaticity, whether or not you enjoy it. Lally's 2010 study found habits took a median of 66 days, so the 'feels natural' point often comes after 30 days.",
+drill:"Do a reluctant, minimal version of your new behaviour today and count it.",
+quiz:{q:"When does the feeling of authenticity come, according to the audiobook?",o:["Before you start","After the new pattern has been repeated many times","Only on inspired days","Never"],a:1,x:"The feeling follows the wiring, not the other way round."}},
+{id:8,stage:3,name:"Start tonight",line:"Preparation can be a hiding place. Take one real action before you sleep.",
+what:"Preparation feels like progress but keeps you safe from the question 'can I actually do this?'. 'I'll start when things calm down' is often fear in a respectable costume. The audiobook asks you to pick one concrete thing your future self would do, and do it today.",
+steps:["Notice 'I'll start when…' thoughts.","Pick one small, concrete action your future self would do.","Do it before you go to sleep tonight.","Tomorrow, remind yourself: 'I've already started.'"],
+example:"You've researched running plans for three months. Tonight you put on your trainers and walk-run for ten minutes round the block.",
+ev:"some",evNote:"Research on procrastination by Fuschia Sirois and Tim Pychyl describes it as a way of avoiding uncomfortable feelings, which matches the audiobook's 'fear in costume'. Starting small also has support: a first small action lowers the barrier to the next. 'Preparation addiction' isn't a research term, but the pattern is real.",
+drill:"Do one small action your future self would do before bed tonight.",
+quiz:{q:"What does the audiobook say 'waiting until I'm ready' often really is?",o:["Wisdom","Fear dressed up as prudence","Good planning","Laziness"],a:1,x:"Waiting for perfect conditions keeps you safe from finding out if you can do it."}},
+{id:9,stage:3,name:"The regret test",line:"Ask which you'd regret more at 80: the risk taken, or the risk avoided.",
+what:"When fear says 'not yet', you imagine yourself at 80 looking back. From there, failed attempts usually look like stories and lessons. The things that haunt people are the attempts they never made.",
+steps:["Name a decision you keep putting off.","Imagine yourself at 80, looking back calmly.","Ask: which would I regret more, trying and failing, or never trying?","Let the answer guide your next step, even if it's small."],
+example:"You've wanted to teach a weekend workshop for years but fear nobody will come. At 80, you know you'd regret never trying far more than an empty room.",
+ev:"strong",evNote:"Research by Thomas Gilovich and Victoria Medvec found that in the short term people regret actions more, but over the long run they regret things they didn't do more. Jeff Bezos's 'regret minimization framework' is a popular version. It's a good prompt for big decisions, though it shouldn't override sensible risk checks.",
+drill:"Run the 80-year-old test on one decision you're avoiding, and write the answer.",
+quiz:{q:"Over the long run, what do people regret most, according to research?",o:["Things they did","Things they didn't do","Neither","Only money decisions"],a:1,x:"Regrets of inaction tend to last longer than regrets of action."}},
+{id:10,stage:4,name:"Author your morning",line:"Spend the first part of your day as the person you're becoming, before the world gets in.",
+what:"Most people hand their first hour to the phone and other people's demands. The audiobook says to begin the day as its author, with two or three simple things that fit your new identity. Not a 90-minute heroic routine: just what this version of you would do. Days 11 to 15 are for this.",
+steps:["Keep the phone away for the first part of the morning.","Choose two or three things that fit your future self: stillness, movement, reading, or writing one sentence about who you're becoming.","Keep it short enough to do every day, even on busy ones.","Adjust it over the week until it feels like yours."],
+example:"Your morning: 5 minutes of quiet, a 10-minute walk, and one sentence in a notebook: 'Today I'm someone who finishes things.' Then the phone.",
+ev:"some",evNote:"Starting the day with a plan and a small routine is sensible and fits habit research. But the audiobook's claim that your 'subconscious is open to programming' in an alpha brain-wave state just after waking is a myth with no research behind it. Marcus Aurelius did open his Meditations reflections with morning resolutions, so the tradition is real.",
+drill:"Choose your two or three morning actions and do them tomorrow before the phone.",
+quiz:{q:"What kind of morning routine does the audiobook recommend?",o:["A 90-minute routine starting at 4:30","Two or three things that fit who you're becoming","Checking news first to stay informed","Whatever successful people do"],a:1,x:"It's about function, beginning as the author of your day, not an impressive ritual."}},
+{id:11,stage:5,name:"Expand or contract audit",line:"Notice whether each relationship leaves you feeling bigger or smaller.",
+what:"The people closest to you shape what feels normal and possible. On days 16 and 17 you take an honest, kind inventory: which relationships pull you towards the person you're becoming, and which pull you back?",
+steps:["List the people you spend the most time with.","For each, ask: do I leave feeling expanded or contracted?","Ask: when I share a goal, does their response fuel me or make me feel foolish?","Don't decide anything yet. Just see clearly."],
+example:"You notice that after coffee with one old friend you always feel your plans are silly, while after a chat with a colleague you feel energised.",
+ev:"some",evNote:"Social relationships strongly affect wellbeing and behaviour, which is well established. But Jim Rohn's 'average of the five people you spend most time with' is a motivational slogan, not a finding. Influence is real, but it doesn't work like an average.",
+drill:"Write the names of five people you see most and mark each 'expand' or 'contract'.",
+quiz:{q:"What is the key question for each relationship in this audit?",o:["How long have I known them?","Do I leave feeling expanded or contracted?","Are they successful?","Do they agree with me?"],a:1,x:"The audit is about how each relationship affects who you're becoming."}},
+{id:12,stage:5,name:"Loosen, don't cut",line:"Give less energy to draining ties, quietly, without drama.",
+what:"Not every relationship that fails the audit needs to end. Some carry deep love. But ties built only on shared history or habit, which pull you back towards the old you, can be loosened by investing less time and energy, without confrontations or announcements.",
+steps:["Pick one relationship that consistently pulls you back.","Decide what 'less' looks like: fewer evenings, shorter calls, different topics.","Stop showing up in ways that reinforce the old dynamic.","Keep warmth and kindness. This isn't punishment."],
+example:"A group chat is mostly complaints about work. You mute it and check in once a day instead of all evening, while still meeting the group for birthdays.",
+ev:"some",evNote:"There's little direct research on 'loosening' friendships, but setting boundaries and choosing where your attention goes are standard advice in therapy. The emphasis on doing it gently, without drama, is wise.",
+drill:"Pick one draining tie and write one specific way you'll give it less energy this week.",
+quiz:{q:"How does the audiobook suggest loosening a draining tie?",o:["A dramatic confrontation","Cutting them off immediately","Quietly investing less energy, without drama","Telling everyone why"],a:2,x:"Gradual, intentional distance avoids unnecessary chaos."}},
+{id:13,stage:5,name:"Seek people further ahead",line:"Spend time near people who already live the life you're building, even through their work.",also:"People and input (technique 12)",
+what:"Being near people who've done what you're trying to do makes it feel real and achievable. They don't need to know you: an author, a builder whose story you follow, a thinker who says what you feel. And when you can reach out in person, don't talk yourself out of it.",
+steps:["Name two or three people already living closer to the life you want.","Follow their work: books, talks, interviews.","Find one real community where such people gather.","Reach out to one person with a specific, short question."],
+example:"You want to start a training business. You read two founders' books, join a local small-business group, and email one member asking for 15 minutes of advice.",
+ev:"some",evNote:"Research by Penelope Lockwood and Ziva Kunda found that role models inspire us when their success feels attainable, and can deflate us when it feels out of reach. So choose people a few steps ahead, not superstars. Mentoring is linked to better career outcomes in many studies.",
+drill:"Send one short, specific message to someone a few steps ahead of you this week.",
+quiz:{q:"Which role models tend to inspire most, according to research?",o:["The most famous ones","Those whose success feels attainable to you","Those in other fields","Fictional ones"],a:1,x:"Attainable role models motivate. Ones that feel out of reach can discourage."}},
+{id:14,stage:5,name:"Handle loved ones' pushback",line:"When people who love you seem uneasy with your change, hold steady with patience.",
+what:"Even supportive people may react oddly when you actually change: sudden warnings about risks, small criticisms, a cooler tone. Your change quietly renegotiates the relationship. Your job is to tell real feedback apart from their discomfort, and hold your course kindly until the relationship finds a new balance.",
+steps:["Expect some unease from people close to you.","When you get pushback, ask: is this useful feedback, or their discomfort with change?","Take useful feedback seriously.","For discomfort, stay warm and steady. Don't return to the old you to make things comfortable."],
+example:"Your partner keeps mentioning the risks of your evening course. You listen to the real concern about family time, agree a schedule, and keep going.",
+ev:"weak",evNote:"Robert Kegan's theory of adult development describes how one person's growth disrupts relationships, but it's a theory, with little direct testing of this specific claim. It matches family-systems ideas and common experience. Be careful not to dismiss all concerns as 'their discomfort': some will be fair.",
+drill:"Think of one recent pushback and sort it: useful feedback, or discomfort?",
+quiz:{q:"What should you do with pushback from loved ones?",o:["Ignore all of it","Separate useful feedback from discomfort with change","Always give in","End the relationship"],a:1,x:"Some pushback contains real wisdom. Some is just discomfort with change."}},
+{id:15,stage:6,name:"Three friction changes",line:"Make three specific changes so the new you is the path of least resistance.",also:"Friction design (technique 11)",
+what:"Motivation rises and falls, as BJ Fogg describes with his 'motivation wave'. So you design your surroundings so the right behaviour happens even on low days. Days 18 and 19: make three concrete changes.",
+steps:["Pick three areas of daily life linked to your new identity.","In each, make the new behaviour easier: book on the nightstand, workout clothes laid out, healthy food at eye level.","Make the old behaviour harder: charger in another room, snacks out of sight.","Do all three this week."],
+example:"Book on the pillow, running shoes by the door, phone charger in the kitchen. Three changes, done in twenty minutes on Sunday.",
+ev:"strong",evNote:"Designing your environment is one of the most reliable behaviour-change methods. Research on habits (Wendy Wood) and on 'choice architecture' consistently shows that visibility and effort shape behaviour more than good intentions. BJ Fogg's motivation-wave idea is a model rather than a measured finding, but it fits.",
+drill:"Make one of your three friction changes today.",
+quiz:{q:"Why design your environment instead of relying on motivation?",o:["Motivation is always low","Motivation rises and falls, but the environment works every day","Environment is cheaper","Motivation doesn't exist"],a:1,x:"A designed environment carries you on the days motivation doesn't show up."}},
+{id:16,stage:6,name:"Information audit",line:"Spend one hour checking whether what you consume feeds the old you or the new one.",also:"People and input (technique 12)",
+what:"What you watch, read and listen to is input to your sense of what's possible and worth wanting. If most of it was made for the old you, it keeps reinforcing the old you. The audit isn't about hiding from the world, but changing the soundtrack.",
+steps:["Spend one honest hour reviewing your feeds, podcasts and subscriptions.","Unfollow accounts that leave you feeling smaller.","Add a few voices of people living and thinking in the direction you're going.","Recheck in a month."],
+example:"You unfollow ten accounts that make you compare yourself, and subscribe to two podcasts by people doing the work you want to do.",
+ev:"some",evNote:"Research on social media and wellbeing is mixed, with mostly small average effects, but social comparison is a real driver of feeling worse, especially upward comparison on curated feeds. Choosing inputs that inform and inspire you is reasonable, and low-risk.",
+drill:"Unfollow three accounts that leave you feeling smaller.",
+quiz:{q:"What is the goal of the information audit?",o:["Only consume positive content","Hide from bad news","Orient what you consume towards who you're becoming","Stop using the internet"],a:2,x:"It's about direction, not a sanitised bubble."}},
+{id:17,stage:7,name:"Progress principle",line:"Small, real progress on meaningful work is what keeps you going.",
+what:"In a Harvard study of workers' daily diaries, the biggest factor in a good day wasn't praise or pay but making progress, however small, on meaningful work. So don't expect dramatic transformation by day 15. Look for daily evidence that something moved.",
+steps:["At the end of each day, write one thing that moved forward, however small.","Don't measure against where you want to end up, but against yesterday.","When progress feels invisible, look for the smallest real step.","Make tomorrow's step small enough to be sure you'll finish it."],
+example:"Day 15 and you still don't feel transformed. But your notes show 15 days of 20 minutes' writing: 4,000 words that didn't exist.",
+ev:"some",evNote:"This is Teresa Amabile and Steven Kramer's 'progress principle', based on nearly 12,000 diary entries from 238 knowledge workers. It's a large study, but it shows a link, not proof of cause, and it was about work. Applying it to personal change is reasonable.",
+drill:"Tonight, write one sentence about what moved forward today.",
+quiz:{q:"What did the diary study find most shaped a good day?",o:["Praise from a boss","A pay rise","Making progress on meaningful work","Free time"],a:2,x:"Even small progress on work that mattered made the biggest difference."}},
+{id:18,stage:7,name:"Daily tiny wins",line:"Three to five actions small enough to do every day build trust in yourself.",also:"Two-minute rule (technique 15)",
+what:"Days 20 to 22: design three to five daily behaviours that fit your new identity and are small enough to complete on the worst days. Each completed one is evidence that you follow through, and that evidence builds self-trust, which no affirmation can create.",
+steps:["Choose three to five behaviours your future self does daily.","Shrink each until you could do it on your worst day.","Do them every day for the rest of the 30 days.","Tick each one off, and notice: 'I said I would, and I did.'"],
+example:"Your tiny wins: 10 push-ups, one page of reading, a glass of water before coffee, and one sentence in your journal.",
+ev:"strong",evNote:"Albert Bandura's research on self-efficacy found that 'mastery experiences', actually succeeding at something, are the strongest source of belief in your own ability. Small, completable daily actions are a practical way to collect them. The audiobook's dopamine explanation is simplified, but the conclusion holds.",
+drill:"Write your three to five tiny wins and do them today.",
+quiz:{q:"What does the audiobook say tiny wins build that affirmations can't?",o:["Muscle","Self-trust, from real evidence of following through","Popularity","Money"],a:1,x:"Trust in yourself is built the same way as trust in anyone: through consistent follow-through."}},
+{id:19,stage:8,name:"Name the resistance",line:"When the old you argues to go back, name it, meet it with compassion, and take the next small step.",also:"Relapse recovery (technique 18)",
+what:"Around days 10 to 16, an inner voice builds a clever case for going back, using everything it knows about you: 'Who do you think you are?', 'You'll burn out', 'You know how this ends.' It's the old patterns trying to keep you safe and familiar. Steven Pressfield calls it Resistance. It isn't the truth about you.",
+steps:["Learn your version of the voice and its favourite lines.","When it shows up, name it: 'This is resistance. It was predicted.'","Don't fight it or obey it. Meet it with some compassion: it was trying to protect you.","Do the smallest available next right thing."],
+example:"Day 14, a voice says, 'You always push too hard and crash. Slow down before you ruin it.' You name it, smile, and do your 10-minute version instead of skipping.",
+ev:"some",evNote:"There's no formal 'homeostatic impulse' in psychology: the term comes from George Leonard's book Mastery, and Steven Pressfield is a novelist. But expecting obstacles in advance has good evidence (Gabriele Oettingen's WOOP method), and treating setbacks with self-compassion rather than harshness supports persistence.",
+drill:"Write down the three lines your 'go back' voice uses most.",
+quiz:{q:"How does the audiobook suggest responding to the inner 'go back' voice?",o:["Obey it, it knows you best","Fight it with force","Name it, meet it with compassion, then take the next small step","Ignore all inner voices"],a:2,x:"Naming it takes its power away. Compassion stops it from turning into a fight."}},
+{id:20,stage:8,name:"Expect the valley",line:"Days 23 and 24 are often the hardest. Expect them and keep moving.",
+what:"When the novelty has gone and the new behaviour still feels effortful, you reach the low point. Most attempts end here, not with a crash but with a quiet drift back. The people who come through aren't more talented. They knew it was coming and kept going one small step at a time.",
+steps:["Mark days 23 and 24 (or whenever your dip comes) in your calendar now.","Plan a minimum version of every habit for those days.","When the dip arrives, say: 'This is the valley. It's expected.'","Keep moving, even if it's only the smallest version."],
+example:"On day 23 you feel flat and wonder if this is all silly. Your calendar note says: 'Valley. Do the minimum.' You do the minimum and keep going.",
+ev:"weak",evNote:"The 'valley of despair' comes from change-management talks, not research, and the exact days are invented. But motivation does commonly dip after the novelty wears off, and planning for obstacles in advance has good evidence. Your dip may come earlier or later.",
+drill:"Write a minimum version of each habit for your hardest days.",
+quiz:{q:"How do most reinvention attempts end, according to the audiobook?",o:["With a dramatic failure","With a quiet drift back to the familiar","With an injury","Never"],a:1,x:"The danger is a slow, rationalised drift, so naming the valley helps you notice it."}},
+{id:21,stage:9,name:"Body foundations",line:"Move, sleep and eat in ways that give your brain the ground to change.",also:"Protect your sleep and Body check first (techniques 13 and 23)",
+what:"Change isn't only in the mind. A tired, unfit, poorly fed body makes thinking, mood and willpower harder. On day 27 you make three commitments: regular movement, sleep as a priority, and some awareness of food.",
+steps:["Move enough to raise your heart rate for 20 to 30 minutes on most days.","Treat sleep as a priority, not what's left over.","Make one food change that supports steady energy and mood.","Write these three commitments down for life after day 30."],
+example:"You commit to a brisk 25-minute walk at lunch, lights out by 10:45, and swapping the afternoon biscuits for fruit and nuts.",
+ev:"strong",evNote:"Exercise has strong evidence for improving mood (a 2024 BMJ meta-analysis found it effective for depression) and it raises BDNF, a protein that supports brain cell growth. Sleep is essential for consolidating learning. Diet's effect on mood is earlier-stage research. Note that Daniel Amen, quoted in the audiobook, uses brain-scan methods that many scientists consider unproven.",
+drill:"Write your three body commitments and do one of them today.",
+quiz:{q:"Why does the audiobook call sleep non-negotiable?",o:["Because dreams change beliefs","Because the brain consolidates the day's learning during sleep","Because it's relaxing","It doesn't"],a:1,x:"Cutting sleep undermines the process by which new habits get strengthened."}},
+{id:22,stage:9,name:"Time audit",line:"Find where your hours really go before saying you don't have time.",
+what:"'I don't have time' is often a story about priorities. Many people spend hours a day scrolling. On day 28 you look honestly at where your time goes, then redirect some of it to the life you're building.",
+steps:["Check your phone's screen-time report for the last week.","Write down where your free hours actually went.","Choose 30 minutes a day to move from scrolling to the new identity.","Protect that time like an appointment."],
+example:"Your screen time shows 3 hours 20 minutes a day. You move 30 minutes of evening scrolling to your course work.",
+ev:"some",evNote:"Surveys broadly support the audiobook's figure: many adults spend 3 to 5 hours a day on their phones. Tracking time is a useful way to see the gap between your priorities and your hours. Seneca's line, 'It is not that we have a short time to live, but that we waste a lot of it', is a fair summary of his essay On the Shortness of Life.",
+drill:"Check your screen-time report today and pick 30 minutes to redirect.",
+quiz:{q:"What does the audiobook say 'I don't have time' often really is?",o:["Always true","A story about priorities","A medical issue","Laziness"],a:1,x:"Hours often go to low-value scrolling that feels like rest but isn't."}},
+{id:23,stage:9,name:"The 10-year question",line:"If you had ten years left, would you spend tomorrow the same way?",
+what:"The other half of time: you have less of it than you feel. The Stoic practice of memento mori, remembering you'll die, isn't meant to be morbid but to make the present feel real and precious. You hold one question until you feel its weight.",
+steps:["Sit quietly and ask: if I knew I had ten years left, would I spend tomorrow the same way?","Notice what shifts in your answer.","Write the one change that shifts most.","Take one small step towards it this week."],
+example:"Asked the question, you realise you'd spend far more time with your parents. You book a weekend visit next month.",
+ev:"some",evNote:"Laura Carstensen's research shows that when people see their time as limited, they shift towards meaningful goals and close relationships. Studies of mortality reminders are more mixed. Used gently, the question can clarify priorities. If it causes real distress, put it down.",
+drill:"Ask the 10-year question and write the single biggest change in your answer.",
+quiz:{q:"What is memento mori for, according to the audiobook?",o:["Making you anxious","Making the present feel real and precious","Planning your funeral","Nothing"],a:1,x:"It's a tool for clarity, not dread."}},
+{id:24,stage:10,name:"Grieve without shame",line:"Let yourself mourn the old self, but don't turn grief into self-blame.",
+what:"Becoming someone new includes grief for the familiar old self and for the time spent in it. Ignored grief comes back as doubt or a sudden urge to go back. William Bridges calls the in-between stage the 'neutral zone': uncomfortable, slow, but necessary. Feel the grief. But don't let it become shame, which says something is wrong with you.",
+steps:["On day 29, sit quietly with what this process has cost and given you.","Allow sadness, fear, doubt and longing for the old simplicity.","Notice if grief turns into shame: 'I should have done this years ago.'","Answer shame with: 'I'm doing it now.' Then set the feelings down and keep the lessons."],
+example:"You feel sad thinking about the years spent in a job you disliked. You let yourself feel it, then write: 'That chapter taught me what I don't want. I'm choosing now.'",
+ev:"some",evNote:"William Bridges' transition model is widely used but mostly descriptive rather than tested. The distinction between grief and shame has good support: June Tangney's research found shame tends to lead to hiding and avoidance, while self-compassion helps people move forward.",
+drill:"Write one thing you're grieving, and one sentence of kindness to yourself about it.",
+quiz:{q:"How does shame differ from grief, according to the audiobook?",o:["They're the same","Grief honours a loss, shame judges you for it","Shame is healthier","Grief should be avoided"],a:1,x:"Grief releases. Shame keeps you tied to the past through judgement."}},
+{id:25,stage:10,name:"Keep becoming",line:"Day 30 isn't an ending. Keep asking: who am I becoming?",
+what:"Crossing one threshold reveals another horizon you couldn't see before. Transformation isn't a destination but a capacity you now have. The question for the rest of your life is present tense: who am I becoming?",
+steps:["On day 30, write a short honest note: who you were on day 1, and who you are now.","Notice what you can see now that you couldn't before.","Write the next horizon: what's the next version of you?","Keep your tiny wins and morning, and start the next cycle when you're ready."],
+example:"On day 30 you notice you no longer wait for permission to share ideas at work. You write your next horizon: leading a small team project.",
+ev:"some",evNote:"Research on the 'end of history illusion' (Jordi Quoidbach and colleagues, 2013) found people consistently underestimate how much they'll change in the future, so the audiobook's 'it's a beginning, not an end' fits the evidence. The promise that 30 days makes you a fundamentally different person is motivational: real identity change usually takes longer.",
+drill:"Write two sentences: who you were on day 1, and your next horizon.",
+quiz:{q:"What does the audiobook say transformation is, in the end?",o:["A finished achievement","A capacity, a way of moving through life","Luck","A 30-day programme"],a:1,x:"The lasting outcome is the ability to keep becoming."}}
+];
+
+const EV_LABEL = {strong:"Strong evidence",some:"Some evidence",weak:"Thin evidence"};
+
+const FACTS = [
+{c:"Erik Erikson described identity developing through a series of crises, or turning points.",f:true,x:"His stage theory frames each life stage around a central crisis."},
+{c:"Inside the chrysalis, a caterpillar dissolves completely into soup.",f:false,x:"Much of it breaks down, but clusters of cells called imaginal discs survive and build the butterfly."},
+{c:"Growth mindset research is close to settled science, with large effects.",f:false,x:"Large studies find real but small effects, mainly for struggling students."},
+{c:"In the first minutes after waking, your subconscious is open to reprogramming.",f:false,x:"There's no research showing this. It's a popular myth about 'alpha brain waves'."},
+{c:"Over the long run, people regret things they didn't do more than things they did.",f:true,x:"Gilovich and Medvec's research found regrets of inaction last longer."},
+{c:"Small progress on meaningful work is one of the biggest boosts to a good workday.",f:true,x:"Amabile and Kramer's study of nearly 12,000 diary entries found this 'progress principle'."},
+{c:"You are literally the average of the five people you spend the most time with.",f:false,x:"People do influence each other, but this is a slogan from Jim Rohn, not a finding."},
+{c:"Aerobic exercise increases BDNF, a protein that supports brain cell growth.",f:true,x:"This is well established, and exercise reliably helps mood."},
+{c:"Actually succeeding at something is the strongest source of belief in your own ability.",f:true,x:"Bandura's self-efficacy research names 'mastery experiences' as the strongest source."},
+{c:"Thirty days is enough to fully become a different person.",f:false,x:"New habits took a median of 66 days in Lally's study. Deeper identity change usually takes longer."}
+];
+
+const WEEKS = [
+{n:"Days 1–10",t:"Excavate and design",d:"Dig up the old map, then design who you're becoming, and start tonight.",ids:[2,3,5,8]},
+{n:"Days 11–17",t:"Morning and people",d:"Author your morning, cast daily votes, and audit your relationships.",ids:[10,6,11,12]},
+{n:"Days 18–24",t:"Environment and wins",d:"Redesign your space, set daily tiny wins, and get through the resistance.",ids:[15,16,18,19]},
+{n:"Days 25–30",t:"People, body, time, reckoning",d:"Find people ahead of you, look after your body, face your time, and grieve the old self.",ids:[13,21,23,24]}
+];
+
+const LEVELS = [
+{n:"Caterpillar",x:0},{n:"Chrysalis",x:120},{n:"Emerging",x:300},{n:"Wings",x:550},{n:"Flight",x:850},{n:"Becoming",x:1200}
+];
+
+const XP = {read:10,quiz:15,practice:30,fact:10};
+const KEY = "reinvent-yourself-learn-v1";
+
+let S = {read:{},quiz:{},practice:{},facts:{},current:0,view:"techniques"};
+
+function load(){
+  try{ const raw = localStorage.getItem(KEY); if(raw){ S = Object.assign(S, JSON.parse(raw)); } }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+}
+
+function today(){
+  const d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function practiceCount(){ return Object.values(S.practice).reduce((a,v)=>a+v.length,0); }
+function practisedIds(){ const s=new Set(); Object.values(S.practice).forEach(v=>v.forEach(i=>s.add(i))); return s; }
+function quizRight(){ return Object.values(S.quiz).filter(v=>v==="right").length; }
+function factsRight(){ return Object.values(S.facts).filter(v=>v==="right").length; }
+function readCount(){ return Object.keys(S.read).length; }
+function totalXP(){
+  return readCount()*XP.read + quizRight()*XP.quiz + practiceCount()*XP.practice + factsRight()*XP.fact;
+}
+function levelIndex(xp){ let i=0; LEVELS.forEach((l,k)=>{ if(xp>=l.x) i=k; }); return i; }
+function streak(){
+  const days = new Set(Object.keys(S.practice).filter(k=>S.practice[k].length));
+  let n=0; const d=new Date();
+  if(!days.has(today())) d.setDate(d.getDate()-1); // streak still alive if you practised yesterday
+  for(;;){
+    const k = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    if(days.has(k)){ n++; d.setDate(d.getDate()-1); } else break;
+  }
+  return n;
+}
+
+function toast(msg, lv){
+  const el = document.createElement("div");
+  el.className = "toast"+(lv?" lv":"");
+  el.textContent = msg;
+  document.getElementById("toasts").appendChild(el);
+  setTimeout(()=>el.remove(), lv?3200:1800);
+}
+
+function gain(fn, msg){
+  const before = levelIndex(totalXP());
+  fn();
+  save();
+  const after = levelIndex(totalXP());
+  if(msg) toast(msg);
+  if(after>before){ toast("Level up: "+LEVELS[after].n, true); burst(6); }
+  else burst(1);
+  renderAll();
+}
+
+/* ---------- Rendering ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderStats(){
+  const xp = totalXP(), li = levelIndex(xp), cur = LEVELS[li], nxt = LEVELS[li+1];
+  document.getElementById("lvlName").textContent = cur.n;
+  document.getElementById("lvlNum").textContent = "Level "+(li+1);
+  document.getElementById("xpNow").textContent = xp;
+  document.getElementById("xpNext").textContent = nxt ? (nxt.x-xp)+" to "+nxt.n : "Top level";
+  const pct = nxt ? ((xp-cur.x)/(nxt.x-cur.x))*100 : 100;
+  document.getElementById("xpBar").style.width = Math.max(2,pct)+"%";
+  document.getElementById("sRead").textContent = readCount();
+  document.getElementById("sQuiz").textContent = quizRight();
+  document.getElementById("sStreak").textContent = streak();
+}
+
+function renderMap(){
+  const prac = practisedIds();
+  let h = `<button class="intro-btn" type="button" data-go="0" ${S.current===0?'aria-current="true"':''}>Start here: the big idea</button>`;
+  STAGES.forEach((st,si)=>{
+    const items = T.filter(t=>t.stage===si);
+    const done = items.filter(t=>S.read[t.id]&&S.quiz[t.id]==="right").length;
+    h += `<div class="stage"><div class="stage-h"><span>${st}</span><span>${done}/${items.length}</span></div>`;
+    items.forEach(t=>{
+      h += `<button class="tbtn" type="button" data-go="${t.id}" ${S.current===t.id?'aria-current="true"':''}>
+        <span class="tnum">${t.id}</span><span>${esc(t.name)}</span>
+        <span class="pips" aria-label="${S.read[t.id]?'read':'unread'}, ${S.quiz[t.id]==='right'?'quiz passed':'quiz open'}, ${prac.has(t.id)?'practised':'not practised'}">
+          <i class="pip ${S.read[t.id]?'r':''}"></i><i class="pip ${S.quiz[t.id]==='right'?'q':''}"></i><i class="pip ${prac.has(t.id)?'p':''}"></i>
+        </span></button>`;
+    });
+    h += `</div>`;
+  });
+  h += `<div class="legend"><span><i class="pip r"></i>Read</span><span><i class="pip q"></i>Quiz passed</span><span><i class="pip p"></i>Practised</span></div>`;
+  document.getElementById("map").innerHTML = h;
+}
+
+function renderIntro(){
+  return `<div class="pane-top"><span class="chip">Opening to chapter 3</span></div>
+  <h2>The big idea</h2>
+  <p class="lede">There is a version of you that you've never met. Reinvention isn't a tweak to who you are now. It starts with letting an old identity loosen, then deciding who you're becoming and proving it with small daily actions.</p>
+  <div class="sec"><h3>The arc of the 30 days</h3>
+  <ol><li><b>Days 1–10:</b> dig up the beliefs you absorbed as a child, then design a detailed portrait of who you're becoming.</li>
+  <li><b>Days 11–22:</b> rebuild your morning, your relationships, your environment and your daily wins around that person.</li>
+  <li><b>Days 23–30:</b> get through the resistance and the valley, look after your body and your time, and grieve the old self without shame.</li></ol></div>
+  <div class="sec"><h3>How this connects to Rewire Your Brain</h3>
+  <p>Eight techniques here overlap with the <a href="${ALSO.href}" style="color:var(--calm)">Rewire Your Brain</a> topic, such as identity votes, environment design and sleep. They're marked "Shared with Rewire Your Brain". What's new here is the identity side: excavating old beliefs, the identity portrait, relationships, time and grief.</p></div>
+  <div class="sec"><h3>An honest note before you start</h3>
+  <div class="evidence">The core methods are well supported: designing your environment, small daily wins, planning for obstacles, and looking after sleep and exercise. Some of the science quoted is shaky: the "subconscious is open to programming after waking" claim is a myth, growth mindset effects are smaller than claimed, and "you are the average of five people" is a slogan. Each technique has a note on the evidence. And 30 days is a strong start, not a complete transformation. If old memories or low mood get heavy, a therapist is a good companion for this work.</div></div>
+  <div class="sec"><h3>How to play</h3>
+  <p>Read a technique (+${XP.read} XP), pass its quiz (+${XP.quiz} XP), and log a real practice (+${XP.practice} XP, once per technique per day). Practising on consecutive days builds your streak. The "30-day path" tab follows the audiobook's plan. The "Fact or hype" tab tests whether you can tell evidence from hype.</p></div>
+  <div class="actions"><button class="btn primary" type="button" data-go="1">Begin with technique 1</button></div>`;
+}
+
+function renderTech(t){
+  const prac = (S.practice[today()]||[]).includes(t.id);
+  const qa = S.quiz[t.id];
+  const qState = S["_qpick_"+t.id];
+  let opts = t.quiz.o.map((o,i)=>{
+    let cls = "";
+    if(qa==="right" && i===t.quiz.a) cls="right";
+    else if(qState!==undefined && qState===i && i!==t.quiz.a) cls="wrong";
+    const dis = qa==="right" ? "disabled" : "";
+    return `<button class="opt ${cls}" type="button" data-ans="${i}" ${dis}>${esc(o)}</button>`;
+  }).join("");
+  let explain = "";
+  if(qa==="right") explain = `<div class="explain"><b>Correct.</b> ${esc(t.quiz.x)}</div>`;
+  else if(qState!==undefined) explain = `<div class="explain"><b>Not quite.</b> Reread the steps above and try another answer.</div>`;
+  const prev = t.id>1 ? t.id-1 : 0, next = t.id<T.length ? t.id+1 : null;
+  return `<div class="pane-top"><span class="chip">${STAGES[t.stage]}</span><span class="chip ev ${t.ev}">${EV_LABEL[t.ev]}</span>${t.also?`<span class="chip">Shared with ${esc(ALSO.name)}</span>`:""}</div>
+  <h2><span class="bignum">${t.id}.</span>${esc(t.name)}</h2>
+  <p class="lede">${esc(t.line)}</p>
+  <div class="sec"><h3>What it is</h3><p>${esc(t.what)}</p></div>
+  <div class="sec"><h3>How to do it</h3><ol>${t.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join("")}</ol></div>
+  <div class="sec"><h3>Example</h3><p class="example">${esc(t.example)}</p></div>
+  <div class="sec"><h3>What the evidence says</h3><p class="evidence">${esc(t.evNote)}</p></div>
+  ${t.also?`<div class="sec"><h3>Also in ${esc(ALSO.name)}</h3><p>This overlaps with <a href="${ALSO.href}" style="color:var(--calm)">${esc(t.also)}</a> in the ${esc(ALSO.name)} topic. Practising one counts towards both.</p></div>`:""}
+  <div class="sec"><h3>Today's drill</h3><p class="drill"><b>→</b><span>${esc(t.drill)}</span></p></div>
+  <div class="quiz"><h3 class="kicker" style="font-size:12px">Check yourself · +${XP.quiz} XP</h3>
+    <p class="q">${esc(t.quiz.q)}</p><div class="opts">${opts}</div>${explain}</div>
+  <div class="actions">
+    <button class="btn" type="button" id="readBtn" ${S.read[t.id]?"disabled":""}>${S.read[t.id]?"Read ✓":"Mark as read"}<span class="xp">${S.read[t.id]?"":"+"+XP.read}</span></button>
+    <button class="btn primary" type="button" id="pracBtn" ${prac?"disabled":""}>${prac?"Practised today ✓":"I practised this today"}<span class="xp">${prac?"":"+"+XP.practice}</span></button>
+    <span class="spacer"></span>
+    <button class="btn" type="button" data-go="${prev}">← ${prev?prev:"Intro"}</button>
+    ${next?`<button class="btn" type="button" data-go="${next}">${next} →</button>`:""}
+  </div>`;
+}
+
+function renderPane(){
+  const pane = document.getElementById("pane");
+  pane.innerHTML = S.current===0 ? renderIntro() : renderTech(T[S.current-1]);
+  if(S.current>0){
+    const t = T[S.current-1];
+    pane.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
+      const i = +b.dataset.ans;
+      if(i===t.quiz.a){ delete S["_qpick_"+t.id]; gain(()=>{ S.quiz[t.id]="right"; }, "+"+XP.quiz+" XP · quiz passed"); }
+      else { S["_qpick_"+t.id]=i; save(); renderPane(); }
+    }));
+    const rb = document.getElementById("readBtn");
+    rb && rb.addEventListener("click",()=>gain(()=>{ S.read[t.id]=1; }, "+"+XP.read+" XP · read"));
+    const pb = document.getElementById("pracBtn");
+    pb && pb.addEventListener("click",()=>gain(()=>{ const d=today(); S.practice[d]=(S.practice[d]||[]).concat(t.id); }, "+"+XP.practice+" XP · practice logged"));
+  }
+}
+
+function renderFacts(){
+  document.getElementById("fhList").innerHTML = FACTS.map((f,i)=>{
+    const st = S.facts[i];
+    const pick = S["_fpick_"+i];
+    let body;
+    if(st){
+      const right = st==="right";
+      body = `<p class="verdict"><b>${right?"Correct":"Not quite"} — it's ${f.f?"fact":"hype"}.</b> ${esc(f.x)}</p>`;
+    } else {
+      body = `<div class="row"><button class="btn" type="button" data-f="${i}" data-v="1">Fact</button><button class="btn" type="button" data-f="${i}" data-v="0">Hype</button></div>`;
+    }
+    return `<div class="claim ${st?(st==="right"?"done-right":"done-wrong"):""}"><span class="kicker" style="font-size:11px">Claim ${i+1}</span><p class="c">${esc(f.c)}</p>${body}</div>`;
+  }).join("");
+  document.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",()=>{
+    const i=+b.dataset.f, v=b.dataset.v==="1", ok = v===FACTS[i].f;
+    if(ok) gain(()=>{ S.facts[i]="right"; }, "+"+XP.fact+" XP · good call");
+    else { S.facts[i]="wrong"; save(); renderAll(); }
+  }));
+}
+
+function renderWeeks(){
+  const prac = practisedIds();
+  document.getElementById("weeks").innerHTML = WEEKS.map(w=>`<div class="week"><span class="wk">${w.n}</span><h3>${w.t}</h3><p>${w.d}</p><ul>${
+    w.ids.map(id=>`<li><button type="button" data-open="${id}"><span class="tick ${prac.has(id)?"on":""}">${prac.has(id)?"✓":""}</span><span>${id}. ${esc(T[id-1].name)}</span></button></li>`).join("")
+  }</ul></div>`).join("");
+  document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{ S.current=+b.dataset.open; setView("techniques"); renderAll(); window.scrollTo({top:0,behavior:"smooth"}); }));
+}
+
+function renderBadges(){
+  const prac = practisedIds(), st = streak();
+  const B = [
+    {i:"1",n:"First step",d:"Read your first technique",on:readCount()>=1},
+    {i:"½",n:"Halfway",d:"Read 13 techniques",on:readCount()>=13},
+    {i:"25",n:"Whole book",d:"Read all 25 techniques",on:readCount()>=25},
+    {i:"?",n:"Sharp mind",d:"Pass all 25 quizzes",on:quizRight()>=25},
+    {i:"!",n:"Hype detector",d:"Call all 10 fact-or-hype claims correctly",on:factsRight()>=10},
+    {i:"5",n:"Practitioner",d:"Log 5 practices",on:practiceCount()>=5},
+    {i:"~",n:"Started",d:"Practise Start tonight and Daily tiny wins",on:prac.has(8)&&prac.has(18)},
+    {i:"3",n:"Three days becoming",d:"Practise 3 days in a row",on:st>=3},
+    {i:"7",n:"First week done",d:"Practise 7 days in a row",on:st>=7},
+    {i:"30",n:"The path",d:"Practise every technique in the 30-day plan",on:WEEKS.every(w=>w.ids.every(id=>prac.has(id)))}
+  ];
+  document.getElementById("badges").innerHTML = B.map(b=>`<div class="badge ${b.on?"on":""}"><div class="ic">${b.i}</div><b>${b.n}</b><span>${b.d}</span></div>`).join("");
+  const days = Object.keys(S.practice).filter(k=>S.practice[k].length).sort().reverse();
+  document.getElementById("logTable").innerHTML = days.length
+    ? `<table><thead><tr><th>Date</th><th>Practised</th></tr></thead><tbody>${days.map(d=>`<tr><td>${d}</td><td>${S.practice[d].map(id=>esc(T[id-1].name)).join(", ")}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="muted">No practices logged yet. Open any technique, do its drill, then press "I practised this today".</p>`;
+}
+
+function renderAll(){ renderStats(); renderMap(); renderPane(); renderFacts(); renderWeeks(); renderBadges(); }
+
+function setView(v){
+  S.view = v; save();
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.view===v?"true":"false"));
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id==="view-"+v));
+  try{ if(location.hash!=="#"+v) history.replaceState(null,"","#"+v); }catch(e){}
+}
+
+document.addEventListener("click", e=>{
+  const g = e.target.closest("[data-go]");
+  if(g){ S.current=+g.dataset.go; save(); renderMap(); renderPane();
+    if(window.innerWidth<=860) document.getElementById("pane").scrollIntoView({behavior:"smooth",block:"start"});
+    else document.getElementById("pane").scrollIntoView({behavior:"smooth",block:"nearest"}); }
+});
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>setView(t.dataset.view)));
+let resetArmed=false;
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  const note=document.getElementById("resetNote");
+  if(!resetArmed){ resetArmed=true; note.textContent=" Press again to confirm. This clears all XP, quizzes and your log."; return; }
+  S={read:{},quiz:{},practice:{},facts:{},current:0,view:"badges"}; save(); resetArmed=false; note.textContent=" Progress cleared."; renderAll();
+});
+window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(["techniques","fact-or-hype","path","badges"].includes(h)) setView(h); });
+
+/* ---------- Pond: ripples get rarer and softer as you level up ---------- */
+const cv = document.getElementById("pond"), cx = cv.getContext("2d");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let ripples = [], W=0, H=0, last=0;
+function size(){ const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; W=r.width; H=r.height; cv.width=W*d; cv.height=H*d; cx.setTransform(d,0,0,d,0,0); }
+function addRipple(x,y,strong){ ripples.push({x:x??Math.random()*W, y:y??Math.random()*H, r:0, a:strong?0.55:0.28, s:strong?1.6:0.7+Math.random()*0.5}); }
+function burst(n){ for(let i=0;i<n;i++) addRipple(null,null,true); if(reduce) drawStatic(); }
+function calmness(){ return levelIndex(totalXP())/(LEVELS.length-1); }
+function drawBase(){
+  const g = cx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#122a31"); g.addColorStop(1,"#0e1a1f");
+  cx.fillStyle=g; cx.fillRect(0,0,W,H);
+  // lantern reflection
+  const rg = cx.createRadialGradient(W*0.82,H*0.55,0,W*0.82,H*0.55,Math.max(W,H)*0.45);
+  rg.addColorStop(0,"rgba(230,180,101,0.16)"); rg.addColorStop(1,"rgba(230,180,101,0)");
+  cx.fillStyle=rg; cx.fillRect(0,0,W,H);
+}
+function drawStatic(){
+  drawBase();
+  cx.strokeStyle="rgba(114,198,185,0.18)"; cx.lineWidth=1;
+  const n = Math.round(6*(1-calmness()))+1;
+  for(let i=0;i<n;i++){ cx.beginPath(); cx.ellipse(W*(0.15+0.12*i),H*0.7,30+i*14,(30+i*14)*0.32,0,0,Math.PI*2); cx.stroke(); }
+}
+function frame(t){
+  const dt = Math.min(50,t-last); last=t;
+  const c = calmness();
+  const rate = 0.0022*(1-c)+0.00025; // ripples per ms
+  if(Math.random()<rate*dt) addRipple();
+  drawBase();
+  ripples.forEach(p=>{
+    p.r += p.s*dt*0.03; p.a -= dt*0.00012*(1+c);
+    if(p.a<=0) return;
+    for(let k=0;k<3;k++){
+      const rr = p.r - k*10; if(rr<=0) continue;
+      cx.beginPath(); cx.ellipse(p.x,p.y,rr,rr*0.32,0,0,Math.PI*2);
+      cx.strokeStyle=`rgba(114,198,185,${Math.max(0,p.a-k*0.08)})`; cx.lineWidth=1.2; cx.stroke();
+    }
+  });
+  ripples = ripples.filter(p=>p.a>0);
+  requestAnimationFrame(frame);
+}
+cv.parentElement.addEventListener("pointerdown",e=>{
+  if(e.target.closest(".stats")) return;
+  const r=cv.getBoundingClientRect(); addRipple(e.clientX-r.left,e.clientY-r.top,true); if(reduce) drawStatic();
+});
+window.addEventListener("resize",()=>{ size(); if(reduce) drawStatic(); });
+
+/* ---------- Boot ---------- */
+function start(data){
+  load();
+  if(data && data.state) S = Object.assign(S, data.state);
+  const h = location.hash.slice(1);
+  if(["techniques","fact-or-hype","path","badges"].includes(h)) S.view=h;
+  setView(S.view||"techniques");
+  renderAll();
+  size();
+  if(reduce) drawStatic(); else { for(let i=0;i<4;i++) addRipple(); requestAnimationFrame(t=>{last=t;frame(t);}); }
+}
+try{ window.claude?.hot?.snapshot?.(()=>({state:S})); }catch(e){}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+<script src="../../assets/topic-nav.js" data-section="learn"></script>
+</body>
+</html>
