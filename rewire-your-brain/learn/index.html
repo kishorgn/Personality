@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewire Your Brain · Learn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: a still pond at dusk. The header pond gets calmer as your XP grows; below it, a stage map on the left and a reading pane on the right. */
+  --bg:#0e1a1f;
+  --surface:#15262c;
+  --surface-2:#1c3138;
+  --ink:#e7eff0;
+  --muted:#93aab0;
+  --line:#2a434b;
+  --accent:#e6b465;      /* lantern amber */
+  --calm:#a99cf0;        /* still-water teal */
+  --good:#7fcf8f;
+  --warn:#e6b465;
+  --bad:#e58a7f;
+  --display:"Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Header / pond */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+#pond{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-inner{position:relative;max-width:1180px;margin:0 auto;padding:28px 20px 22px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);font-weight:600}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,6vw,68px);line-height:1;margin:6px 0 8px;text-wrap:balance}
+h1 em{color:var(--accent)}
+.sub{color:var(--muted);max-width:58ch;margin:0}
+.stats{display:grid;gap:10px;min-width:260px;background:rgba(14,26,31,.72);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.lvl{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.lvl-name{font-family:var(--display);font-size:28px;line-height:1}
+.lvl-num{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--calm),var(--accent));border-radius:99px;transition:width .6s ease}
+.stat-row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat-row b{color:var(--ink);font-weight:600}
+
+/* Tabs */
+.tabs{max-width:1180px;margin:0 auto;padding:14px 20px 0;display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:transparent;border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:99px;cursor:pointer;font-size:14px;font-weight:500}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]:hover{color:var(--bg)}
+
+main{max-width:1180px;margin:0 auto;padding:18px 20px 60px}
+.view{display:none}
+.view.on{display:block}
+
+/* Techniques view */
+.tech-grid{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}
+.map{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.map .intro-btn{width:100%;text-align:left;background:transparent;border:0;color:var(--calm);padding:8px 10px;border-radius:8px;cursor:pointer;font-weight:600;font-size:14px}
+.map .intro-btn[aria-current="true"]{background:var(--surface-2)}
+.stage{padding:8px 4px 4px}
+.stage-h{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:0 8px 4px;display:flex;justify-content:space-between}
+.tbtn{width:100%;display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;text-align:left;background:transparent;border:0;color:var(--ink);padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+.tbtn:hover{background:var(--surface-2)}
+.tbtn[aria-current="true"]{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent)}
+.tnum{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;text-align:right}
+.pips{display:flex;gap:3px}
+.pip{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.pip.r{background:var(--calm)}
+.pip.q{background:var(--accent)}
+.pip.p{background:var(--good)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:10px 8px 4px;border-top:1px solid var(--line);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:5px}
+
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px clamp(18px,3vw,34px) 30px;min-width:0}
+.pane-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font-weight:500}
+.ev{font-weight:600}
+.ev.strong{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
+.ev.some{color:var(--calm);border-color:color-mix(in srgb,var(--calm) 45%,transparent)}
+.ev.weak{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,4.4vw,48px);line-height:1.05;margin:8px 0 6px;text-wrap:balance}
+.bignum{color:var(--accent);font-style:italic;margin-right:.2em}
+.lede{font-size:19px;color:var(--ink);max-width:62ch;margin:0 0 18px}
+.sec{max-width:68ch;margin:22px 0 0}
+.sec h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);margin:0 0 6px;font-weight:700}
+.sec p{margin:0}
+.sec ol{margin:0;padding-left:0;list-style:none;counter-reset:s;display:grid;gap:8px}
+.sec ol li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:6px}
+.sec ol li::before{content:counter(s);font-family:var(--display);font-size:22px;color:var(--accent);line-height:1.2}
+.example{background:var(--surface-2);border-left:3px solid var(--calm);padding:12px 14px;border-radius:0 10px 10px 0}
+.evidence{background:var(--surface-2);padding:12px 14px;border-radius:10px;border:1px solid var(--line)}
+.drill{display:flex;gap:10px;align-items:flex-start}
+.drill b{color:var(--accent)}
+
+.quiz{margin-top:26px;max-width:68ch;border:1px solid var(--line);border-radius:12px;padding:16px}
+.quiz h3{margin:0 0 4px}
+.quiz .q{font-weight:600;margin:0 0 10px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:15px}
+.opt:hover:not([disabled]){border-color:var(--calm)}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.opt[disabled]{cursor:default}
+.explain{margin-top:10px;font-size:15px;color:var(--muted)}
+.explain b{color:var(--ink)}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:600;font-size:14px}
+.btn:hover:not([disabled]){border-color:var(--calm)}
+.btn.primary{background:var(--accent);color:#1a1408;border-color:var(--accent)}
+.btn.primary:hover:not([disabled]){filter:brightness(1.07)}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn .xp{font-weight:500;opacity:.8;margin-left:4px}
+.spacer{flex:1}
+
+/* Fact or hype */
+.fh-head{max-width:68ch}
+.fh-list{display:grid;gap:12px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.claim{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.claim.done-right{border-color:color-mix(in srgb,var(--good) 55%,var(--line))}
+.claim.done-wrong{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.claim p.c{font-family:var(--display);font-size:22px;line-height:1.25;margin:0}
+.claim .row{display:flex;gap:8px}
+.claim .row .btn{flex:1}
+.verdict{font-size:14px;color:var(--muted)}
+.verdict b{color:var(--ink)}
+
+/* Path */
+.weeks{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));margin-top:16px}
+.week{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.week h3{font-family:var(--display);font-weight:400;font-size:26px;margin:0}
+.week .wk{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);font-weight:700}
+.week p{color:var(--muted);font-size:14px;margin:6px 0 10px}
+.week ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.week li button{width:100%;display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 10px;cursor:pointer;text-align:left;font-size:14px}
+.week li button:hover{border-color:var(--calm)}
+.tick{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);flex:none;display:grid;place-items:center;font-size:10px}
+.tick.on{background:var(--good);border-color:var(--good);color:#0e1a1f}
+
+/* Badges & log */
+.badges{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin-top:16px}
+.badge{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:6px;opacity:.5}
+.badge.on{opacity:1;border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.badge .ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:22px;background:var(--surface-2);color:var(--muted)}
+.badge.on .ic{background:var(--accent);color:#1a1408}
+.badge b{font-size:15px}
+.badge span{font-size:13px;color:var(--muted)}
+.log{margin-top:26px;max-width:68ch}
+.log h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--calm);margin:0 0 8px}
+.log table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.log td,.log th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.log th{color:var(--muted);font-weight:500}
+.muted{color:var(--muted)}
+.reset{margin-top:18px}
+
+.section-h{font-family:var(--display);font-weight:400;font-size:clamp(32px,4vw,44px);margin:4px 0 6px}
+
+/* Toast */
+.toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:20}
+.toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-weight:600;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:pop .25s ease}
+.toast.lv{background:var(--accent);color:#1a1408}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+
+@media (max-width:860px){
+  .tech-grid{grid-template-columns:1fr}
+  .map{position:static;max-height:none}
+  .hero-inner{grid-template-columns:1fr}
+  .stats{min-width:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .bar>i{transition:none}
+  .toast{animation:none}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <canvas id="pond" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <div>
+      <div class="kicker">25 techniques · a 30-day plan</div>
+      <h1>Rewire Your <em>Brain</em></h1>
+      <p class="sub">These 25 techniques from <i>How to Rewire Your Brain in 30 Days</i>, written out in full with an honest note on the evidence for each. Reading earns a little XP. Practising earns the most. The water above gets stiller as you level up.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="lvl"><span class="lvl-name" id="lvlName">Dirt track</span><span class="lvl-num" id="lvlNum">Level 1</span></div>
+      <div class="bar"><i id="xpBar"></i></div>
+      <div class="stat-row"><span><b id="xpNow">0</b> XP</span><span id="xpNext">120 to Trail</span></div>
+      <div class="stat-row"><span>Read <b id="sRead">0</b>/25</span><span>Quiz <b id="sQuiz">0</b>/25</span><span>Streak <b id="sStreak">0</b>d</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab" role="tab" id="tab-techniques" data-view="techniques" aria-selected="true">Techniques</button>
+  <button class="tab" role="tab" id="tab-fact-or-hype" data-view="fact-or-hype" aria-selected="false">Fact or hype</button>
+  <button class="tab" role="tab" id="tab-path" data-view="path" aria-selected="false">30-day path</button>
+  <button class="tab" role="tab" id="tab-badges" data-view="badges" aria-selected="false">Badges &amp; log</button>
+</nav>
+
+<main>
+  <section class="view on" id="view-techniques">
+    <div class="tech-grid">
+      <aside class="map" id="map" aria-label="Technique map"></aside>
+      <article class="pane" id="pane"></article>
+    </div>
+  </section>
+
+  <section class="view" id="view-fact-or-hype">
+    <div class="fh-head">
+      <div class="kicker">Mini-game · +10 XP each</div>
+      <h2 class="section-h">Fact or hype?</h2>
+      <p class="muted">The audiobook mixes solid research with confident claims that don't hold up. Each card below is a claim it makes, or one close to it. Decide which is which.</p>
+    </div>
+    <div class="fh-list" id="fhList"></div>
+  </section>
+
+  <section class="view" id="view-path">
+    <div class="fh-head">
+      <div class="kicker">From the final chapters</div>
+      <h2 class="section-h">The 30-day path</h2>
+      <p class="muted">The audiobook's day-by-day 30-day plan, mapped to the techniques. A tick appears once you've logged a practice of that technique. Tap one to open it.</p>
+    </div>
+    <div class="weeks" id="weeks"></div>
+  </section>
+
+  <section class="view" id="view-badges">
+    <div class="fh-head">
+      <div class="kicker">Progress</div>
+      <h2 class="section-h">Badges</h2>
+    </div>
+    <div class="badges" id="badges"></div>
+    <div class="log">
+      <h3>Practice log</h3>
+      <div id="logTable"></div>
+      <button class="btn reset" id="resetBtn" type="button">Reset all progress</button>
+      <span class="muted" id="resetNote"></span>
+    </div>
+  </section>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+const STAGES = ["Foundations","Hidden programs","Interrupt","Build","Environment","Reinforce","Identity","Relapse","Deepen","Body","Consolidate"];
+
+const T = [
+{id:1,stage:0,name:"Systems over willpower",line:"Stop relying on willpower. Build a structure that makes the right action the easy one.",
+what:"Willpower and motivation are moods. They rise and fall with sleep, stress and the day you've had. A system is a decision you make once, when you're calm, so that in the moment you only have to follow it. People who seem disciplined mostly arrange their lives so they face fewer temptations.",
+steps:["Pick the one change you want to make this month.","Ask: what would make this the path of least resistance?","Decide in advance when, where and how it happens, so there's nothing to decide in the moment.","Make the action so small it barely needs effort."],
+example:"Instead of relying on willpower to read at night, you leave your phone charging in the kitchen and put a book on your pillow. At bedtime, reading is simply what's there.",
+ev:"strong",evNote:"The advice is well supported: research by Wendy Wood and others shows that people with good self-control mostly avoid temptations rather than resist them, and habits depend on stable cues. But the audiobook's 'willpower is a battery that drains with every decision' is shaky: that idea, called ego depletion, failed to replicate in a large 2016 study across 23 labs.",
+drill:"Write down one change you want, and one thing you can set up today so it needs less willpower.",
+quiz:{q:"Why does the audiobook say systems beat willpower?",o:["Systems make you more motivated","The decision is made in advance, so you don't need willpower in the moment","Willpower doesn't exist","Systems are more complicated"],a:1,x:"A system makes the decision once, when you're calm, so the moment itself takes little effort."}},
+{id:2,stage:0,name:"Repetition rewires",line:"Every repetition widens the new path a little and lets the old one fade.",
+what:"Habits are well-worn paths in your brain: 'neurons that fire together wire together.' A new habit starts as a thin trail next to an old highway, so at first the old one wins. Each repetition of the new behaviour strengthens it slightly, while the unused old path weakens. It's a slow trade, not a sudden switch.",
+steps:["Expect the first days to feel hard: the old path is still faster.","Count repetitions, not feelings. Each one counts even if it felt forced.","Don't judge progress by day 3. Change is happening below what you can notice.","Look for a gradual shift where the new behaviour takes slightly less effort each week."],
+example:"For years you've checked email first thing at work. In week one, opening your task list first feels unnatural. By week four you open it without thinking.",
+ev:"some",evNote:"'Neurons that fire together wire together' summarises Donald Hebb's 1949 idea, which is well supported, and the brain does prune unused connections. The audiobook's picture of two paths competing is a helpful metaphor rather than a measured process. Phillippa Lally's 2010 study found habits took a median of 66 days to become automatic, with a range from 18 to 254, so 30 days is a start, not a finish line.",
+drill:"Pick one tiny new behaviour and do it once today. Write '1' next to it.",
+quiz:{q:"Why does the old habit usually win in the first days?",o:["You're not trying hard enough","The old pathway is still stronger from years of use","New habits never work","You chose the wrong habit"],a:1,x:"The old path has years of repetitions behind it. The new one needs time to catch up."}},
+{id:3,stage:0,name:"Celebrate small wins",line:"A few seconds of genuine pride after each win helps the new habit stick.",
+what:"The audiobook says emotion multiplies repetition: things that come with strong feelings are learned faster. So when you do the new behaviour, you pause and let yourself feel proud for a moment, instead of rushing on.",
+steps:["Each time you choose the new behaviour, pause for 2 or 3 seconds.","Let yourself feel genuinely pleased: 'Yes, I did that.'","Keep it real. Don't fake excitement.","Notice small wins too, not just big ones."],
+example:"You catch yourself about to scroll and pick up the book instead. You pause, smile, and think: 'That's the new me.'",
+ev:"weak",evNote:"Emotional events are remembered better, and rewards help habits form early on. But the specific technique of celebrating after each repetition, popularised by BJ Fogg's Tiny Habits, hasn't been well tested. It's cheap and harmless, so try it, but don't expect it to 'compress months into days' as the audiobook claims.",
+drill:"After your next small win today, pause for three seconds and let yourself feel it.",
+quiz:{q:"According to the audiobook, what does emotion do to habit change?",o:["It slows it down","It has no effect","It acts like a multiplier on repetition","It replaces the need for repetition"],a:2,x:"The audiobook says repetition alone works, but emotion speeds it up. The research on this exact claim is thin."}},
+{id:4,stage:1,name:"Trace outcomes to beliefs",line:"You can't see your beliefs, but you can see the results they keep producing.",
+what:"Much of what you do runs on old automatic programs, often learned in childhood, that feel like plain facts rather than beliefs. Instead of looking for the beliefs directly, you look at a result that keeps repeating in your life and work backwards.",
+steps:["Notice a result that keeps happening: projects abandoned, feeling unseen, avoiding conflict.","Ask: what would I have to believe for this to keep happening?","Write the first honest answer, even if it's uncomfortable.","Treat it as a hypothesis to test, not a final verdict."],
+example:"You keep starting courses with energy and dropping them after three weeks. You ask what you'd have to believe, and write: 'If I finish, I'll be judged on the result.'",
+ev:"some",evNote:"Working backwards from a recurring pattern to the belief behind it is close to the 'downward arrow' technique used in cognitive behavioural therapy (CBT). The audiobook's figure that '90% or more' of your behaviour is automatic is overstated: Wendy Wood's diary studies found that around 43% of daily actions were habits.",
+drill:"Pick one result that keeps repeating in your life and answer the question in one sentence.",
+quiz:{q:"Why look at outcomes instead of beliefs directly?",o:["Beliefs don't matter","Beliefs are invisible, but outcomes can be seen","Outcomes are easier to change","It's faster"],a:1,x:"Hidden programs feel like facts. The results they produce are easier to spot."}},
+{id:5,stage:1,name:"Retrain your filter",line:"You notice what you already believe. Go looking for the evidence you've been missing.",
+what:"Your attention filters out most of what's around you and lets through what seems relevant, which tends to be whatever fits what you already believe. It's why you suddenly see your new car model everywhere. If you believe you always fail, you'll notice the failures and miss the successes.",
+steps:["Name a belief you want to question: 'I never follow through.'","For a week, actively look for counter-evidence, however small.","Write each example down. Your brain won't keep them otherwise.","Feed your attention better input: people and examples that show change is possible."],
+example:"You believe you're bad with people. You start noting moments that went well: a colleague who thanked you, a good chat in the queue. After a week you have twelve entries.",
+ev:"some",evNote:"Selective attention and confirmation bias are real and well studied, and the car example is the 'frequency illusion'. But the audiobook pins it on the reticular activating system, which is a part of the brainstem that controls wakefulness and arousal. That's a popular self-help myth: no research shows it filters reality to match your beliefs.",
+drill:"Write down three small pieces of evidence today that contradict one negative belief about yourself.",
+quiz:{q:"What well-studied bias explains noticing evidence that fits what you already believe?",o:["Confirmation bias","The placebo effect","The halo effect","Hindsight bias"],a:0,x:"Confirmation bias makes us notice and remember what fits our beliefs. You can counter it by deliberately collecting other evidence."}},
+{id:6,stage:2,name:"Label the pattern",line:"Name the pattern the moment it fires, and step outside it.",
+what:"Every automatic pattern has a trigger point, a split second before it takes over. When you notice it and give it a name, you shift from being inside the reaction to watching it. That small gap is where a choice becomes possible.",
+steps:["When you notice a familiar strong reaction, pause for one breath.","Name it silently: 'This is the shame pattern', 'the avoidance pattern', 'the catastrophising pattern.'","Don't judge it or try to fix it yet. Just notice and name.","Before bed, spend three minutes listing the patterns you named today."],
+example:"Someone criticises your work and you feel heat rising. You think: 'There's the defensiveness pattern.' The heat is still there, but you're watching it instead of being swept along.",
+ev:"strong",evNote:"Affect labeling has good evidence: in Matthew Lieberman's 2007 brain-imaging studies, putting feelings into words calmed activity in the amygdala, the brain's alarm system. Noticing thoughts without acting on them is also the core skill trained in mindfulness programmes, which have decent evidence.",
+drill:"Name three patterns today as they happen, and list them before bed.",
+quiz:{q:"What does labeling do, according to the audiobook?",o:["Makes the feeling disappear","Shifts you from being inside the reaction to observing it","Lets you blame someone else","Suppresses the emotion"],a:1,x:"Naming the pattern puts you in the observer's seat, which weakens its automatic pull."}},
+{id:7,stage:2,name:"Pre-decide the replacement",line:"Decide what you'll do instead before the moment arrives.",
+what:"Stopping an old habit leaves a gap, and the old habit rushes back to fill it. So you choose a replacement in advance, while you're calm. It should be small and immediate enough to compete with the old reaction in that split second.",
+steps:["Pick the pattern that showed up most often in your notes.","Choose a small replacement you can do in the same moment: three breaths, standing up, picking up a book, a set phrase.","Decide it now, while calm.","Use it every time the trigger appears."],
+example:"After a mistake you usually think 'I'm so stupid.' You decide your replacement phrase in advance: 'This is data, not a verdict.'",
+ev:"strong",evNote:"This is an 'implementation intention' (if X, then Y), which has strong evidence: Peter Gollwitzer's research and later meta-analyses found if-then plans clearly improve follow-through. Replacing a behaviour also works better than just suppressing it. Trying not to think or do something tends to make it come back stronger.",
+drill:"Pick your most frequent pattern and write the replacement you'll use next time.",
+quiz:{q:"Why have a replacement ready, instead of just stopping the old habit?",o:["Replacements are more fun","Stopping alone leaves a gap the old habit fills","It's easier to remember","It doesn't matter"],a:1,x:"Without a ready alternative, the familiar old pattern rushes back in."}},
+{id:8,stage:2,name:"Failure is data",line:"A failed attempt tells you where the old path is still strong. It isn't a verdict on you.",
+what:"You'll interrupt a pattern nine times and fail the tenth. Most people focus on the failure and decide they can't change, which is itself an old all-or-nothing pattern. Instead, you treat each failure as information.",
+steps:["When the old pattern wins, say it neutrally: 'The old pattern won that one.'","Ask: what made it stronger this time? Tired, stressed, a new place?","Ask: how much warning did I have?","Use the answer to plan for next time."],
+example:"You snap at your kids after a long day despite a week of pausing successfully. You note: 'Tired and hungry, no warning.' Next time you eat before walking in the door.",
+ev:"some",evNote:"Research on self-compassion supports this. In Juliana Breines and Serena Chen's 2012 studies, people who responded kindly to a failure were more motivated to improve than those who were hard on themselves. Harsh self-criticism tends to trigger avoidance.",
+drill:"Next time an old pattern wins, write one sentence on what conditions helped it.",
+quiz:{q:"How does the audiobook say to treat a failed interruption?",o:["As proof you can't change","As information about when the old pattern is strongest","As a reason to start over","As something to hide"],a:1,x:"Failures show you exactly where and when the old pathway still wins."}},
+{id:9,stage:3,name:"Habit stacking",line:"Attach the new habit to something you already do automatically.",
+what:"A new habit floating in your day needs a fresh decision every time. Attach it to an existing automatic behaviour and it gets carried along. Pick your most frequent pattern first: more repetitions mean faster change.",
+steps:["Choose a habit you already do every day without thinking: pouring coffee, plugging in your phone, sitting down at your desk.","Attach the new habit immediately after it.","Be precise: not 'in the morning', but 'right after I pour my coffee.'","Once it's solid, it can become the anchor for the next habit."],
+example:"'Right after I pour my morning coffee, I write one line about how I want to show up today.'",
+ev:"strong",evNote:"Habit research shows that habits form when a behaviour is repeated in response to a stable cue, and if-then plans tied to existing routines have good evidence. 'Habit stacking' is the popular name (from James Clear and BJ Fogg) for this well-supported idea.",
+drill:"Write one sentence: 'Right after I ___, I will ___.'",
+quiz:{q:"Why should you start with your most frequent pattern rather than the most dramatic one?",o:["It's easier to explain","More repetitions per week means faster rewiring","Dramatic patterns can't change","It doesn't matter"],a:1,x:"A pattern that fires ten times a day gives you far more chances to practise."}},
+{id:10,stage:3,name:"Write the formula",line:"Write your trigger and replacement in exact words, plus a backup for bad days.",
+what:"A vague intention dissolves when the day gets busy. Writing the exact formula forces you to be specific. You also plan, in advance, the scaled-down version for days when you're drained.",
+steps:["Write: 'When [trigger], I will [replacement].'","Put it somewhere you'll see daily.","List the two or three most likely reasons you'll want to skip it.","Write the smaller backup version for those days."],
+example:"'When I feel a lull and reach for my phone, I'll take three slow breaths first. On exhausting days, one breath counts.'",
+ev:"strong",evNote:"Writing specific if-then plans, plus 'coping plans' for obstacles, is one of the best-supported behaviour-change methods. Planning for obstacles in advance is also the core of WOOP (mental contrasting with implementation intentions), developed by Gabriele Oettingen, which has good evidence.",
+drill:"Write your formula and your bad-day backup on a sticky note, and put it where you'll see it.",
+quiz:{q:"What should you plan in advance besides the formula?",o:["A reward for 30 days","A scaled-down version for low-energy days","What to tell your friends","Nothing else"],a:1,x:"Planning a smaller version for hard days removes yet another decision from the moment."}},
+{id:11,stage:4,name:"Friction design",line:"Make the new habit easy to reach and the old one awkward.",
+what:"Your environment nudges you before willpower even enters the picture. You win most battles in advance by removing friction from what you want to do and adding it to what you don't.",
+steps:["Find the two or three cues in your space that pull you towards the old pattern.","Add friction to the old behaviour: phone charging in another room, snacks out of sight, apps logged out.","Remove friction from the new behaviour: book on the pillow, clothes laid out, water bottle on the desk.","Do it this week, not eventually."],
+example:"You want to stop late-night scrolling. You charge your phone in the living room and buy a cheap alarm clock. At 11pm the phone simply isn't within reach.",
+ev:"strong",evNote:"Changing your surroundings is one of the most reliable ways to change behaviour. Research on habits (Wendy Wood) and on 'choice architecture' consistently finds that small changes in effort and visibility shift what people do, often more than intentions do.",
+drill:"Make one change to your space today that adds friction to your old habit.",
+quiz:{q:"According to the audiobook, what best predicts whether someone keeps a new habit?",o:["Motivation","Willpower","Their environment","How badly they want it"],a:2,x:"Environment shapes behaviour before willpower is needed."}},
+{id:12,stage:4,name:"People and input",line:"Spend regular time with people and ideas that make the new habit feel normal.",
+what:"The people you spend time with, and the content you consume, shape what feels normal and possible. You don't have to drop anyone. But make sure you regularly see evidence that the change is possible.",
+steps:["Notice which people and content reinforce the old pattern, and which support the new one.","Spend some regular time with the second group.","Adjust your information diet: fewer sources that say change is hopeless, more real examples of people who changed.","Don't aim for fake positivity, just a better ratio."],
+example:"You want to exercise more, but your evenings are with friends who stay in. You join a Saturday walking group as well, so active weekends start to feel normal.",
+ev:"some",evNote:"Social norms clearly influence behaviour. Studies of social networks by Nicholas Christakis and James Fowler suggested habits like smoking and exercise spread between people, though how strong that effect is remains debated. Choosing role models and supportive company is sensible and low-risk.",
+drill:"Name one person or source that supports the change, and plan time with it this week.",
+quiz:{q:"Does the audiobook say you must drop people who reinforce old habits?",o:["Yes, immediately","No, but spend regular time with people who support the new one","Yes, but slowly","Only online friends"],a:1,x:"It's about adding supportive exposure, not cutting people off."}},
+{id:13,stage:4,name:"Protect your sleep",line:"Sleep is the foundation the rest of the rewiring stands on.",
+what:"Lack of sleep weakens the exact brain functions you need to pause and choose: impulse control and planning. If you change one thing beyond your target habit, make it sleep.",
+steps:["Set a regular bedtime and wake time, even on weekends where possible.","Keep screens out of bed, which ties in with friction design.","Wind down for 20 to 30 minutes before sleep.","Notice how your habit holds up on good-sleep days versus bad ones."],
+example:"You notice your evening snacking habit wins almost every time you've slept under six hours. You start protecting a 10:30pm bedtime.",
+ev:"strong",evNote:"Sleep loss reliably impairs self-control, attention and emotional regulation, and increases reactivity to stress. Matthew Walker's lab found sleep deprivation sharply increased the amygdala's response to negative images. This is one of the best-supported points in the audiobook.",
+drill:"Set a bedtime alarm tonight, 30 minutes before you want to be asleep.",
+quiz:{q:"Why does the audiobook single out sleep?",o:["Sleep is when habits form automatically","Sleep loss weakens the brain functions you need to pause and choose","It doesn't matter much","Dreams rewire beliefs"],a:1,x:"Without enough sleep, the self-control and planning parts of your brain work less well."}},
+{id:14,stage:5,name:"Percentage, not streak",line:"Track yes or no each day, and judge yourself on the percentage, not an unbroken streak.",
+what:"Week two is where motivation dips and most attempts quietly die. Each day you mark simply whether the new response fired when the trigger appeared. Then you judge progress as a percentage, which can absorb a missed day, rather than a streak that collapses when broken.",
+steps:["At the end of each day, mark yes or no: did I use the replacement when the trigger came?","Every week, count: out of the last 7 times, how often did the new response win?","If you miss a day, the percentage barely changes. Keep going.","Watch the percentage climb over the weeks."],
+example:"You missed Thursday. Your streak would be broken, but your percentage is 6 out of 7 this week, up from 3 out of 7 in week one.",
+ev:"strong",evNote:"Self-monitoring is one of the most effective parts of behaviour-change programmes. Lally's 2010 study found that missing a single day didn't materially affect habit formation. All-or-nothing thinking after a slip (the 'what-the-hell effect') is well documented and is exactly what percentage thinking protects against.",
+drill:"Start a simple yes/no tracker today for your one target habit.",
+quiz:{q:"What's wrong with relying on a streak?",o:["Streaks are too easy","Breaking it can make you give up entirely","Streaks aren't motivating","Nothing"],a:1,x:"One missed day can feel like total failure. A percentage absorbs it."}},
+{id:15,stage:5,name:"Two-minute rule",line:"On bad days, do a two-minute version. A tiny repetition still counts.",
+what:"When even your small habit feels like too much, you give yourself permission to do a version that takes two minutes or less. It won't achieve much by itself, but it keeps the pathway from going a full day without reinforcement.",
+steps:["Define the two-minute version of your habit now: one page, one stretch, one breath.","On low days, do only that.","Count it as a full repetition.","Return to the normal version when the dip passes."],
+example:"Your habit is 20 minutes of reading. On a draining day you read one page in bed. It still counts.",
+ev:"some",evNote:"Research on habits suggests consistency in the same context matters more than how much you do each time. The 'two-minute rule' itself is a popular tip (from James Clear and David Allen) rather than a tested method, but it fits the evidence well.",
+drill:"Write the two-minute version of your habit now, so it's ready.",
+quiz:{q:"What is the point of the two-minute version?",o:["To achieve the same result faster","To keep the habit alive through hard days","To replace the full habit permanently","To impress others"],a:1,x:"A tiny repetition still reinforces the pathway and protects the habit through a dip."}},
+{id:16,stage:5,name:"One habit at a time",line:"Don't add new habits until the first one is mostly automatic.",
+what:"Around week two, enthusiasm often spreads and you want to fix everything at once. The audiobook says resist: each new habit draws on the same limited attention, so spreading out weakens them all.",
+steps:["Notice the urge to start more changes.","Write the new ideas on a 'later' list instead.","Keep working on your one target habit until it takes little effort.","Then pick the next one, ideally attached to the first."],
+example:"Two weeks into your morning journaling, you want to start running, meditating and a new diet. You add them to a list and stay with journaling until it's automatic.",
+ev:"some",evNote:"This is sensible advice and common in coaching, but the research is mixed: some studies find people can change several related behaviours together, such as diet and exercise. Starting with one is a safe default, especially if past attempts have collapsed.",
+drill:"Start a 'later' list and put every new habit idea on it this week.",
+quiz:{q:"Why does the audiobook say to stay with one habit?",o:["More habits are boring","Each new habit draws on the same limited attention","You can only ever have one habit","It's more impressive"],a:1,x:"Spreading attention thin risks weakening all the new habits at once."}},
+{id:17,stage:6,name:"Evidence-first identity",line:"Do the action, then claim the identity it proves.",
+what:"Behaviour change stays fragile until it becomes part of who you are. Each action is a 'vote' for an identity. But the claim must follow evidence: declaring 'I'm totally disciplined now' on day one gets rejected by your own doubts. So right after a real action, you name the identity it shows.",
+steps:["Do the replacement behaviour.","Immediately name the identity it proves, specific and in the present tense: 'I'm someone who pauses before reacting.'","Never claim more than your evidence supports.","Let the claim grow as the evidence grows."],
+example:"You walk away from an argument to calm down instead of shouting. Afterwards you think: 'I'm someone who cools off before responding.'",
+ev:"some",evNote:"Identity-based habits are popular (James Clear's Atomic Habits) and fit self-perception theory, the finding that we partly learn who we are by watching what we do. Direct evidence is limited. The audiobook is right to warn against unearned affirmations: Joanne Wood's 2009 studies found positive self-statements made people with low self-esteem feel worse.",
+drill:"After your next successful replacement, say one identity sentence it proves.",
+quiz:{q:"What order does the audiobook recommend?",o:["Identity claim first, then action","Action first, then the identity claim it proves","Only identity, no action","Only action, no identity"],a:1,x:"Evidence first, identity second. Unearned claims tend to get rejected."}},
+{id:18,stage:7,name:"Relapse recovery",line:"Name it, find the cause, and restart at the very next trigger.",
+what:"You will fully fall back into the old pattern at some point. That doesn't mean the new pathway failed. It means the old one won under those conditions. The danger is the reaction: 'I've ruined everything', which makes people quit. The key is how quickly you restart.",
+steps:["Name it neutrally: 'I fell back into the old pattern today.'","Ask with curiosity: what made the old path win? Sleep, stress, a different environment?","Restart at the very next trigger, not tomorrow or next Monday.","Look at the long-term trend, not the single day."],
+example:"On holiday you're back to scrolling in bed every night. On the first night home you notice it, name it, put the phone in the kitchen, and you're back on track.",
+ev:"strong",evNote:"The 'abstinence violation effect' is a well-established finding from Alan Marlatt's relapse-prevention research: treating a slip as total failure makes a full relapse more likely. Relapse-prevention methods built on this have good evidence in addiction treatment and beyond.",
+drill:"Write your three-step relapse plan now, before you need it.",
+quiz:{q:"What most decides whether a slip becomes a full relapse?",o:["How big the slip was","How long you wait before restarting","Whether anyone noticed","The day of the week"],a:1,x:"The gap before you restart matters more than the slip itself."}},
+{id:19,stage:7,name:"Spot moral licensing",line:"Watch for 'I've earned this' after a good run.",
+what:"A string of successes can make you feel you've earned a break: 'I've been so good, one exception won't matter.' This trap strikes after progress, when you feel most confident. Naming it takes away much of its pull.",
+steps:["Learn its phrases: 'I've earned this', 'Just this once', 'I've been so good lately.'","When you hear them in your head, label it: 'This is moral licensing.'","Decide based on the habit you're building, not on what you've 'earned'.","If you do take a break, make it a planned one, not an impulse."],
+example:"After ten days of no sweets, you think, 'I've been so good, I deserve this cake.' You recognise moral licensing, and have a piece at the planned Sunday lunch instead.",
+ev:"some",evNote:"Moral licensing is a real finding, but a 2015 meta-analysis by Irene Blanken found the effect was small, and a later large replication attempt didn't find it. It's still a useful pattern to watch for in yourself, just not as powerful as the audiobook suggests.",
+drill:"Write down your own version of the 'I've earned this' sentence, so you'll recognise it.",
+quiz:{q:"When does moral licensing usually strike?",o:["During struggles","After a period of success","Only on weekends","Before you start"],a:1,x:"It shows up when you feel you've earned a break after doing well."}},
+{id:20,stage:8,name:"Expand to related branches",line:"In week three, point the same skill at one closely related pattern.",
+what:"Your first target pattern usually has relatives that grow from the same root. Defensiveness with your boss may also show up with your partner. Expanding to a related branch is easier than starting something new, because the skill transfers. Test your original habit first by practising it under slightly harder conditions.",
+steps:["Stress-test the original habit: try it while a bit tired or in a new place.","If it holds, look in your week-one notes for one or two related patterns.","Apply the same structure: label, trigger, replacement, tracking, identity.","Add no more than one or two branches at a time."],
+example:"You've learned to pause before defending yourself at work. In week three you apply the same pause when your partner points out something you forgot.",
+ev:"some",evNote:"Practising a skill in varied, slightly harder conditions does help it transfer, and gradual difficulty is a well-supported principle. The 'root and branches' picture is a helpful metaphor, not a research finding.",
+drill:"Find one related pattern in your notes and write its trigger and replacement.",
+quiz:{q:"How should you expand in week three?",o:["Start a completely new habit","Apply the same skill to one or two related patterns","Tackle every pattern at once","Stop the original habit"],a:1,x:"Related branches share the same root, so the skill you've built transfers."}},
+{id:21,stage:8,name:"Story check",line:"Ask: is this story true, or just familiar?",
+what:"Under every pattern is a story about what events mean. Two people get the same criticism: one hears 'I'm not good enough', the other hears useful feedback. The story, not the event, drives what follows. A story you've told for years feels true just because it's familiar.",
+steps:["After a strong reaction, ask: what story am I telling myself about what this means?","Write it down raw, without softening it.","Ask: is this actually true, or just familiar?","Look for real counter-evidence and write a more accurate version, not a falsely positive one.","Repeat the new version whenever the old story shows up."],
+example:"Story: 'I've just never been disciplined.' Counter-evidence: you've shown up for your job for eight years. Accurate version: 'I'm consistent when I have structure. I need to build structure here.'",
+ev:"strong",evNote:"This is cognitive restructuring, the core of cognitive behavioural therapy, one of the best-evidenced psychological treatments. The audiobook's test is a good one: a useful self-assessment leads to next steps, while a limiting story just closes the door.",
+drill:"Write one story you tell about yourself, and one piece of evidence against it.",
+quiz:{q:"How can you tell a disguised limiting story from honest self-awareness?",o:["Honest self-awareness is always positive","A limiting story closes the door, while honest awareness points to next steps","They can't be told apart","Limiting stories are always loud"],a:1,x:"Accurate observations lead to workarounds. Limiting stories just end the conversation."}},
+{id:22,stage:9,name:"Long-exhale reset",line:"When stress makes pausing impossible, breathe out longer than you breathe in.",
+what:"When your stress response is switched on, the calm thinking needed to pause and choose is much harder to reach. That's physiology, not weakness. A longer out-breath is a direct lever on your nervous system that makes the other techniques possible again.",
+steps:["Breathe in through your nose for about 4 counts.","Breathe out slowly for about 6 to 8 counts.","Repeat three to five times.","Then label the pattern and use your replacement."],
+example:"A critical email makes your heart pound. Before replying, you do five long out-breaths. Then you can see the pattern and decide your response.",
+ev:"strong",evNote:"Slow breathing with long out-breaths has good evidence. In Melis Yilmaz Balban's 2023 Stanford study, five minutes a day improved mood and lowered breathing rate, slightly more than mindfulness meditation did.",
+drill:"Do five long out-breaths now, while calm, so it's familiar when you need it.",
+quiz:{q:"Why does interruption often fail during high stress?",o:["You haven't practised enough","Your stress response makes the calm thinking parts of the brain harder to reach","Stress isn't related to habits","You're weak"],a:1,x:"It's physiology. Calming the body first makes the mental skills accessible again."}},
+{id:23,stage:9,name:"Body check first",line:"When the habit suddenly gets harder, check if you're tired, hungry, thirsty or uncomfortable.",
+what:"Hunger, tiredness, dehydration, cold and pain all lower the threshold at which you tip into reactive mode. So before deciding your rewiring has failed, check your body. Regular movement, stable meals, water and sleep support the whole process.",
+steps:["When a pattern you've been beating suddenly wins, ask: am I tired, hungry, thirsty or uncomfortable?","Fix the physical need first.","Build the basics into your days: some movement, regular meals, enough water and sleep.","Don't read a slip under physical strain as a psychological failure."],
+example:"You've stopped snapping at your kids for weeks, then lose it one evening. Checking in, you realise you skipped lunch. You eat before dealing with the next conflict.",
+ev:"some",evNote:"Sleep loss clearly weakens self-control, and hunger does raise irritability ('hangry' has some research support). Exercise raises BDNF, a protein that supports new brain connections, and regular physical activity reliably improves mood. The checklist is similar to 'HALT' (hungry, angry, lonely, tired) used in addiction recovery.",
+drill:"Next time you feel unusually reactive, do the four-question body check first.",
+quiz:{q:"A habit you've been winning at suddenly fails. What does the audiobook suggest checking first?",o:["Whether the habit was wrong","Whether you're tired, hungry, thirsty or uncomfortable","Whether you need more willpower","Whether to start over"],a:1,x:"Physical strain lowers your threshold. Address the body before blaming yourself."}},
+{id:24,stage:10,name:"Take the scaffolding down",line:"In week four, gradually reduce tracking and see if the habit holds on its own.",
+what:"The daily tracking and reflection were scaffolding, never meant to be permanent. In week four you step them back gradually. Don't keep full intensity forever, and don't drop everything at once either.",
+steps:["Move daily journaling to every other day, or a weekly review.","Watch what happens to the habit.","If it holds, it has consolidated. Keep stepping back.","If it slips, put the full structure back for a while longer. That's normal, not failure."],
+example:"After 25 days of daily tracking, you switch to a Sunday check-in. Your new morning routine carries on fine, so you keep it weekly.",
+ev:"weak",evNote:"Gradually removing prompts and supports ('fading') is used in behaviour therapy, but there's little research on the best way to step back from habit tracking. Remember that 30 days is often too short: Lally's study found a median of 66 days, so some habits will need the scaffolding longer.",
+drill:"Decide how you'll step back your tracking next week: every other day, or weekly?",
+quiz:{q:"What are the two mistakes week four tries to avoid?",o:["Tracking too little and too much at the start","Keeping full intensity forever, or dropping all structure at once","Being too happy or too sad","Reading too much"],a:1,x:"Step the support down gradually, so you can see if the habit stands on its own."}},
+{id:25,stage:10,name:"Your personal playbook",line:"Compare day 1 with day 30, note what worked, and keep light check-ins.",
+what:"The 30 days were a container for learning a method you can reuse for any pattern. You write an honest before-and-after, note which tools mattered most for you, and keep a light weekly or monthly check-in so old patterns can't quietly creep back.",
+steps:["Write a short honest description of this pattern on day 1, and another for today, including slips.","List the two or three tools that helped you most: environment, identity, sleep, labeling?","Set a light weekly or monthly check-in: is this pattern where I want it? Has a new one appeared?","When this one has settled, choose the next pattern and run the method again."],
+example:"Your day-30 note shows friction design and the two-minute rule did most of the work. When you tackle procrastination next, you start with those.",
+ev:"some",evNote:"Reflecting on what worked and regular self-monitoring are well-supported parts of behaviour change. Old habits don't disappear completely and can return under stress, which research on habit and relapse confirms. That's why light ongoing check-ins make sense.",
+drill:"Write two sentences: who you were on day 1 with this pattern, and who you are now.",
+quiz:{q:"What does the audiobook say is the real outcome of the 30 days?",o:["A perfect habit that can never slip","A reusable method for changing any pattern","Becoming a different person overnight","Never needing check-ins again"],a:1,x:"The method transfers to every future pattern you want to change."}}
+];
+
+const EV_LABEL = {strong:"Strong evidence",some:"Some evidence",weak:"Thin evidence"};
+
+const FACTS = [
+{c:"Willpower is like a battery that drains with every decision you make.",f:false,x:"This idea, ego depletion, failed to replicate in a large 2016 study across 23 labs. Tiredness and stress do matter, but the 'battery' model is shaky."},
+{c:"Around 90% or more of your daily actions are automatic.",f:false,x:"Wendy Wood's diary studies found around 43% of daily behaviours were habitual. A lot, but not 90%."},
+{c:"Neurons that fire together wire together.",f:true,x:"This sums up Donald Hebb's 1949 theory of learning, which is well supported."},
+{c:"The reticular activating system filters reality to match your beliefs.",f:false,x:"The RAS controls wakefulness and arousal. Noticing what fits your beliefs is confirmation bias, not the RAS."},
+{c:"Planning 'when X happens, I will do Y' makes you more likely to follow through.",f:true,x:"Implementation intentions have strong evidence from many studies and meta-analyses."},
+{c:"Missing one day ruins habit formation.",f:false,x:"Lally's 2010 study found a single missed day didn't materially affect habit formation."},
+{c:"A new habit is fully automatic after 30 days.",f:false,x:"In Lally's study the median was 66 days, ranging from 18 to 254. Thirty days is a strong start."},
+{c:"Sleep loss weakens self-control and increases emotional reactivity.",f:true,x:"This is one of the most consistent findings in sleep research."},
+{c:"Saying positive affirmations about yourself always helps.",f:false,x:"Joanne Wood's 2009 studies found affirmations made people with low self-esteem feel worse. Evidence-based statements work better."},
+{c:"Treating a slip as total failure makes a full relapse more likely.",f:true,x:"This is the 'abstinence violation effect', well established in relapse research."}
+];
+
+const WEEKS = [
+{n:"Week 1",t:"Notice",d:"Days 1 to 7: label patterns, pick one replacement, and celebrate small wins.",ids:[6,7,3,8]},
+{n:"Week 2",t:"Reinforce",d:"Days 8 to 14: anchor the habit, shape your space, track, and survive the dip.",ids:[9,11,14,15]},
+{n:"Week 3",t:"Identity and expand",d:"Days 15 to 21: claim the identity, recover from slips, widen to related patterns.",ids:[17,18,20,21]},
+{n:"Week 4",t:"Consolidate",d:"Days 22 to 30: support your body, step back the scaffolding, write your playbook.",ids:[22,23,24,25]}
+];
+
+const LEVELS = [
+{n:"Dirt track",x:0},{n:"Trail",x:120},{n:"Lane",x:300},{n:"Road",x:550},{n:"Highway",x:850},{n:"Superhighway",x:1200}
+];
+
+const XP = {read:10,quiz:15,practice:30,fact:10};
+const KEY = "rewire-your-brain-learn-v1";
+
+let S = {read:{},quiz:{},practice:{},facts:{},current:0,view:"techniques"};
+
+function load(){
+  try{ const raw = localStorage.getItem(KEY); if(raw){ S = Object.assign(S, JSON.parse(raw)); } }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+}
+
+function today(){
+  const d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function practiceCount(){ return Object.values(S.practice).reduce((a,v)=>a+v.length,0); }
+function practisedIds(){ const s=new Set(); Object.values(S.practice).forEach(v=>v.forEach(i=>s.add(i))); return s; }
+function quizRight(){ return Object.values(S.quiz).filter(v=>v==="right").length; }
+function factsRight(){ return Object.values(S.facts).filter(v=>v==="right").length; }
+function readCount(){ return Object.keys(S.read).length; }
+function totalXP(){
+  return readCount()*XP.read + quizRight()*XP.quiz + practiceCount()*XP.practice + factsRight()*XP.fact;
+}
+function levelIndex(xp){ let i=0; LEVELS.forEach((l,k)=>{ if(xp>=l.x) i=k; }); return i; }
+function streak(){
+  const days = new Set(Object.keys(S.practice).filter(k=>S.practice[k].length));
+  let n=0; const d=new Date();
+  if(!days.has(today())) d.setDate(d.getDate()-1); // streak still alive if you practised yesterday
+  for(;;){
+    const k = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    if(days.has(k)){ n++; d.setDate(d.getDate()-1); } else break;
+  }
+  return n;
+}
+
+function toast(msg, lv){
+  const el = document.createElement("div");
+  el.className = "toast"+(lv?" lv":"");
+  el.textContent = msg;
+  document.getElementById("toasts").appendChild(el);
+  setTimeout(()=>el.remove(), lv?3200:1800);
+}
+
+function gain(fn, msg){
+  const before = levelIndex(totalXP());
+  fn();
+  save();
+  const after = levelIndex(totalXP());
+  if(msg) toast(msg);
+  if(after>before){ toast("Level up: "+LEVELS[after].n, true); burst(6); }
+  else burst(1);
+  renderAll();
+}
+
+/* ---------- Rendering ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderStats(){
+  const xp = totalXP(), li = levelIndex(xp), cur = LEVELS[li], nxt = LEVELS[li+1];
+  document.getElementById("lvlName").textContent = cur.n;
+  document.getElementById("lvlNum").textContent = "Level "+(li+1);
+  document.getElementById("xpNow").textContent = xp;
+  document.getElementById("xpNext").textContent = nxt ? (nxt.x-xp)+" to "+nxt.n : "Top level";
+  const pct = nxt ? ((xp-cur.x)/(nxt.x-cur.x))*100 : 100;
+  document.getElementById("xpBar").style.width = Math.max(2,pct)+"%";
+  document.getElementById("sRead").textContent = readCount();
+  document.getElementById("sQuiz").textContent = quizRight();
+  document.getElementById("sStreak").textContent = streak();
+}
+
+function renderMap(){
+  const prac = practisedIds();
+  let h = `<button class="intro-btn" type="button" data-go="0" ${S.current===0?'aria-current="true"':''}>Start here: the big idea</button>`;
+  STAGES.forEach((st,si)=>{
+    const items = T.filter(t=>t.stage===si);
+    const done = items.filter(t=>S.read[t.id]&&S.quiz[t.id]==="right").length;
+    h += `<div class="stage"><div class="stage-h"><span>${st}</span><span>${done}/${items.length}</span></div>`;
+    items.forEach(t=>{
+      h += `<button class="tbtn" type="button" data-go="${t.id}" ${S.current===t.id?'aria-current="true"':''}>
+        <span class="tnum">${t.id}</span><span>${esc(t.name)}</span>
+        <span class="pips" aria-label="${S.read[t.id]?'read':'unread'}, ${S.quiz[t.id]==='right'?'quiz passed':'quiz open'}, ${prac.has(t.id)?'practised':'not practised'}">
+          <i class="pip ${S.read[t.id]?'r':''}"></i><i class="pip ${S.quiz[t.id]==='right'?'q':''}"></i><i class="pip ${prac.has(t.id)?'p':''}"></i>
+        </span></button>`;
+    });
+    h += `</div>`;
+  });
+  h += `<div class="legend"><span><i class="pip r"></i>Read</span><span><i class="pip q"></i>Quiz passed</span><span><i class="pip p"></i>Practised</span></div>`;
+  document.getElementById("map").innerHTML = h;
+}
+
+function renderIntro(){
+  return `<div class="pane-top"><span class="chip">Chapters 1–4</span></div>
+  <h2>The big idea</h2>
+  <p class="lede">Your brain reinforces whatever you repeat. Real change isn't a burst of motivation. It's small, boring repetitions of the right action, in a structure that doesn't depend on willpower.</p>
+  <div class="sec"><h3>How the audiobook says change works</h3>
+  <ol><li>Much of what you do runs on automatic programs built by years of repetition, many learned long ago.</li>
+  <li>A new habit starts as a weak path next to a strong old one, so at first the old one usually wins.</li>
+  <li>Every time you choose the new response, the new path strengthens and the old one weakens, until one day the new one is the default.</li></ol></div>
+  <div class="sec"><h3>The 30 days in one line each</h3>
+  <p><b>Week 1:</b> notice and label your patterns. <b>Week 2:</b> build one replacement habit and protect it through the motivation dip. <b>Week 3:</b> turn it into identity and expand to related patterns. <b>Week 4:</b> consolidate it so it holds without constant effort.</p></div>
+  <div class="sec"><h3>An honest note before you start</h3>
+  <div class="evidence">The practical methods here are some of the best supported in behaviour change: if-then planning, designing your environment, tracking, and recovering quickly from slips. Some of the science used to explain them is shaky: willpower as a draining battery hasn't held up, the "reticular activating system" claim is a myth, and "90% of behaviour is automatic" is overstated. Each technique has a note on what the evidence says. Also, 30 days is a start: habits took a median of 66 days to become automatic in the best-known study.</div></div>
+  <div class="sec"><h3>How to play</h3>
+  <p>Read a technique (+${XP.read} XP), pass its quiz (+${XP.quiz} XP), and log a real practice (+${XP.practice} XP, once per technique per day). Practising on consecutive days builds your streak. The "30-day path" tab follows the audiobook's weekly plan. The "Fact or hype" tab tests whether you can tell evidence from hype.</p></div>
+  <div class="actions"><button class="btn primary" type="button" data-go="1">Begin with technique 1</button></div>`;
+}
+
+function renderTech(t){
+  const prac = (S.practice[today()]||[]).includes(t.id);
+  const qa = S.quiz[t.id];
+  const qState = S["_qpick_"+t.id];
+  let opts = t.quiz.o.map((o,i)=>{
+    let cls = "";
+    if(qa==="right" && i===t.quiz.a) cls="right";
+    else if(qState!==undefined && qState===i && i!==t.quiz.a) cls="wrong";
+    const dis = qa==="right" ? "disabled" : "";
+    return `<button class="opt ${cls}" type="button" data-ans="${i}" ${dis}>${esc(o)}</button>`;
+  }).join("");
+  let explain = "";
+  if(qa==="right") explain = `<div class="explain"><b>Correct.</b> ${esc(t.quiz.x)}</div>`;
+  else if(qState!==undefined) explain = `<div class="explain"><b>Not quite.</b> Reread the steps above and try another answer.</div>`;
+  const prev = t.id>1 ? t.id-1 : 0, next = t.id<T.length ? t.id+1 : null;
+  return `<div class="pane-top"><span class="chip">${STAGES[t.stage]}</span><span class="chip ev ${t.ev}">${EV_LABEL[t.ev]}</span></div>
+  <h2><span class="bignum">${t.id}.</span>${esc(t.name)}</h2>
+  <p class="lede">${esc(t.line)}</p>
+  <div class="sec"><h3>What it is</h3><p>${esc(t.what)}</p></div>
+  <div class="sec"><h3>How to do it</h3><ol>${t.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join("")}</ol></div>
+  <div class="sec"><h3>Example</h3><p class="example">${esc(t.example)}</p></div>
+  <div class="sec"><h3>What the evidence says</h3><p class="evidence">${esc(t.evNote)}</p></div>
+  <div class="sec"><h3>Today's drill</h3><p class="drill"><b>→</b><span>${esc(t.drill)}</span></p></div>
+  <div class="quiz"><h3 class="kicker" style="font-size:12px">Check yourself · +${XP.quiz} XP</h3>
+    <p class="q">${esc(t.quiz.q)}</p><div class="opts">${opts}</div>${explain}</div>
+  <div class="actions">
+    <button class="btn" type="button" id="readBtn" ${S.read[t.id]?"disabled":""}>${S.read[t.id]?"Read ✓":"Mark as read"}<span class="xp">${S.read[t.id]?"":"+"+XP.read}</span></button>
+    <button class="btn primary" type="button" id="pracBtn" ${prac?"disabled":""}>${prac?"Practised today ✓":"I practised this today"}<span class="xp">${prac?"":"+"+XP.practice}</span></button>
+    <span class="spacer"></span>
+    <button class="btn" type="button" data-go="${prev}">← ${prev?prev:"Intro"}</button>
+    ${next?`<button class="btn" type="button" data-go="${next}">${next} →</button>`:""}
+  </div>`;
+}
+
+function renderPane(){
+  const pane = document.getElementById("pane");
+  pane.innerHTML = S.current===0 ? renderIntro() : renderTech(T[S.current-1]);
+  if(S.current>0){
+    const t = T[S.current-1];
+    pane.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
+      const i = +b.dataset.ans;
+      if(i===t.quiz.a){ delete S["_qpick_"+t.id]; gain(()=>{ S.quiz[t.id]="right"; }, "+"+XP.quiz+" XP · quiz passed"); }
+      else { S["_qpick_"+t.id]=i; save(); renderPane(); }
+    }));
+    const rb = document.getElementById("readBtn");
+    rb && rb.addEventListener("click",()=>gain(()=>{ S.read[t.id]=1; }, "+"+XP.read+" XP · read"));
+    const pb = document.getElementById("pracBtn");
+    pb && pb.addEventListener("click",()=>gain(()=>{ const d=today(); S.practice[d]=(S.practice[d]||[]).concat(t.id); }, "+"+XP.practice+" XP · practice logged"));
+  }
+}
+
+function renderFacts(){
+  document.getElementById("fhList").innerHTML = FACTS.map((f,i)=>{
+    const st = S.facts[i];
+    const pick = S["_fpick_"+i];
+    let body;
+    if(st){
+      const right = st==="right";
+      body = `<p class="verdict"><b>${right?"Correct":"Not quite"} — it's ${f.f?"fact":"hype"}.</b> ${esc(f.x)}</p>`;
+    } else {
+      body = `<div class="row"><button class="btn" type="button" data-f="${i}" data-v="1">Fact</button><button class="btn" type="button" data-f="${i}" data-v="0">Hype</button></div>`;
+    }
+    return `<div class="claim ${st?(st==="right"?"done-right":"done-wrong"):""}"><span class="kicker" style="font-size:11px">Claim ${i+1}</span><p class="c">${esc(f.c)}</p>${body}</div>`;
+  }).join("");
+  document.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",()=>{
+    const i=+b.dataset.f, v=b.dataset.v==="1", ok = v===FACTS[i].f;
+    if(ok) gain(()=>{ S.facts[i]="right"; }, "+"+XP.fact+" XP · good call");
+    else { S.facts[i]="wrong"; save(); renderAll(); }
+  }));
+}
+
+function renderWeeks(){
+  const prac = practisedIds();
+  document.getElementById("weeks").innerHTML = WEEKS.map(w=>`<div class="week"><span class="wk">${w.n}</span><h3>${w.t}</h3><p>${w.d}</p><ul>${
+    w.ids.map(id=>`<li><button type="button" data-open="${id}"><span class="tick ${prac.has(id)?"on":""}">${prac.has(id)?"✓":""}</span><span>${id}. ${esc(T[id-1].name)}</span></button></li>`).join("")
+  }</ul></div>`).join("");
+  document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{ S.current=+b.dataset.open; setView("techniques"); renderAll(); window.scrollTo({top:0,behavior:"smooth"}); }));
+}
+
+function renderBadges(){
+  const prac = practisedIds(), st = streak();
+  const B = [
+    {i:"1",n:"First step",d:"Read your first technique",on:readCount()>=1},
+    {i:"½",n:"Halfway",d:"Read 13 techniques",on:readCount()>=13},
+    {i:"25",n:"Whole book",d:"Read all 25 techniques",on:readCount()>=25},
+    {i:"?",n:"Sharp mind",d:"Pass all 25 quizzes",on:quizRight()>=25},
+    {i:"!",n:"Hype detector",d:"Call all 10 fact-or-hype claims correctly",on:factsRight()>=10},
+    {i:"5",n:"Practitioner",d:"Log 5 practices",on:practiceCount()>=5},
+    {i:"~",n:"Interrupter",d:"Practise labeling and a pre-decided replacement",on:prac.has(6)&&prac.has(7)},
+    {i:"3",n:"Three days rewiring",d:"Practise 3 days in a row",on:st>=3},
+    {i:"7",n:"First week done",d:"Practise 7 days in a row",on:st>=7},
+    {i:"30",n:"The path",d:"Practise every technique in the 30-day plan",on:WEEKS.every(w=>w.ids.every(id=>prac.has(id)))}
+  ];
+  document.getElementById("badges").innerHTML = B.map(b=>`<div class="badge ${b.on?"on":""}"><div class="ic">${b.i}</div><b>${b.n}</b><span>${b.d}</span></div>`).join("");
+  const days = Object.keys(S.practice).filter(k=>S.practice[k].length).sort().reverse();
+  document.getElementById("logTable").innerHTML = days.length
+    ? `<table><thead><tr><th>Date</th><th>Practised</th></tr></thead><tbody>${days.map(d=>`<tr><td>${d}</td><td>${S.practice[d].map(id=>esc(T[id-1].name)).join(", ")}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="muted">No practices logged yet. Open any technique, do its drill, then press "I practised this today".</p>`;
+}
+
+function renderAll(){ renderStats(); renderMap(); renderPane(); renderFacts(); renderWeeks(); renderBadges(); }
+
+function setView(v){
+  S.view = v; save();
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.view===v?"true":"false"));
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id==="view-"+v));
+  try{ if(location.hash!=="#"+v) history.replaceState(null,"","#"+v); }catch(e){}
+}
+
+document.addEventListener("click", e=>{
+  const g = e.target.closest("[data-go]");
+  if(g){ S.current=+g.dataset.go; save(); renderMap(); renderPane();
+    if(window.innerWidth<=860) document.getElementById("pane").scrollIntoView({behavior:"smooth",block:"start"});
+    else document.getElementById("pane").scrollIntoView({behavior:"smooth",block:"nearest"}); }
+});
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>setView(t.dataset.view)));
+let resetArmed=false;
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  const note=document.getElementById("resetNote");
+  if(!resetArmed){ resetArmed=true; note.textContent=" Press again to confirm. This clears all XP, quizzes and your log."; return; }
+  S={read:{},quiz:{},practice:{},facts:{},current:0,view:"badges"}; save(); resetArmed=false; note.textContent=" Progress cleared."; renderAll();
+});
+window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(["techniques","fact-or-hype","path","badges"].includes(h)) setView(h); });
+
+/* ---------- Pond: ripples get rarer and softer as you level up ---------- */
+const cv = document.getElementById("pond"), cx = cv.getContext("2d");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let ripples = [], W=0, H=0, last=0;
+function size(){ const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; W=r.width; H=r.height; cv.width=W*d; cv.height=H*d; cx.setTransform(d,0,0,d,0,0); }
+function addRipple(x,y,strong){ ripples.push({x:x??Math.random()*W, y:y??Math.random()*H, r:0, a:strong?0.55:0.28, s:strong?1.6:0.7+Math.random()*0.5}); }
+function burst(n){ for(let i=0;i<n;i++) addRipple(null,null,true); if(reduce) drawStatic(); }
+function calmness(){ return levelIndex(totalXP())/(LEVELS.length-1); }
+function drawBase(){
+  const g = cx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#122a31"); g.addColorStop(1,"#0e1a1f");
+  cx.fillStyle=g; cx.fillRect(0,0,W,H);
+  // lantern reflection
+  const rg = cx.createRadialGradient(W*0.82,H*0.55,0,W*0.82,H*0.55,Math.max(W,H)*0.45);
+  rg.addColorStop(0,"rgba(230,180,101,0.16)"); rg.addColorStop(1,"rgba(230,180,101,0)");
+  cx.fillStyle=rg; cx.fillRect(0,0,W,H);
+}
+function drawStatic(){
+  drawBase();
+  cx.strokeStyle="rgba(114,198,185,0.18)"; cx.lineWidth=1;
+  const n = Math.round(6*(1-calmness()))+1;
+  for(let i=0;i<n;i++){ cx.beginPath(); cx.ellipse(W*(0.15+0.12*i),H*0.7,30+i*14,(30+i*14)*0.32,0,0,Math.PI*2); cx.stroke(); }
+}
+function frame(t){
+  const dt = Math.min(50,t-last); last=t;
+  const c = calmness();
+  const rate = 0.0022*(1-c)+0.00025; // ripples per ms
+  if(Math.random()<rate*dt) addRipple();
+  drawBase();
+  ripples.forEach(p=>{
+    p.r += p.s*dt*0.03; p.a -= dt*0.00012*(1+c);
+    if(p.a<=0) return;
+    for(let k=0;k<3;k++){
+      const rr = p.r - k*10; if(rr<=0) continue;
+      cx.beginPath(); cx.ellipse(p.x,p.y,rr,rr*0.32,0,0,Math.PI*2);
+      cx.strokeStyle=`rgba(114,198,185,${Math.max(0,p.a-k*0.08)})`; cx.lineWidth=1.2; cx.stroke();
+    }
+  });
+  ripples = ripples.filter(p=>p.a>0);
+  requestAnimationFrame(frame);
+}
+cv.parentElement.addEventListener("pointerdown",e=>{
+  if(e.target.closest(".stats")) return;
+  const r=cv.getBoundingClientRect(); addRipple(e.clientX-r.left,e.clientY-r.top,true); if(reduce) drawStatic();
+});
+window.addEventListener("resize",()=>{ size(); if(reduce) drawStatic(); });
+
+/* ---------- Boot ---------- */
+function start(data){
+  load();
+  if(data && data.state) S = Object.assign(S, data.state);
+  const h = location.hash.slice(1);
+  if(["techniques","fact-or-hype","path","badges"].includes(h)) S.view=h;
+  setView(S.view||"techniques");
+  renderAll();
+  size();
+  if(reduce) drawStatic(); else { for(let i=0;i<4;i++) addRipple(); requestAnimationFrame(t=>{last=t;frame(t);}); }
+}
+try{ window.claude?.hot?.snapshot?.(()=>({state:S})); }catch(e){}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+<script src="../../assets/topic-nav.js" data-section="learn"></script>
+</body>
+</html>
